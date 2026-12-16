@@ -1,0 +1,42 @@
+{
+  "name": "@jejakodo/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./domain": {
+      "types": "./src/domain/index.ts",
+      "default": "./src/domain/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/infrastructure/database/migrate.ts",
+    "bot:dev": "tsx src/infrastructure/telegram/polling.dev.ts",
+    "bot:webhook:set": "tsx src/infrastructure/telegram/set-webhook.ts set",
+    "bot:webhook:info": "tsx src/infrastructure/telegram/set-webhook.ts info",
+    "bot:webhook:delete": "tsx src/infrastructure/telegram/set-webhook.ts delete"
+  },
+  "dependencies": {
+    "@jejakodo/shared": "workspace:*",
+    "@neondatabase/serverless": "^0.10.4",
+    "@node-rs/argon2": "^2.0.2",
+    "drizzle-orm": "^0.40.0",
+    "grammy": "^1.35.0",
+    "jose": "^6.0.10",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "drizzle-kit": "^0.30.5",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "jejakodo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.4.1",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @jejakodo/web dev",
+    "build": "pnpm --filter @jejakodo/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:migrate": "pnpm --filter @jejakodo/core db:migrate",
+    "bot:dev": "pnpm --filter @jejakodo/core bot:dev",
+    "bot:webhook:set": "pnpm --filter @jejakodo/core bot:webhook:set",
+    "bot:webhook:info": "pnpm --filter @jejakodo/core bot:webhook:info",
+    "bot:webhook:delete": "pnpm --filter @jejakodo/core bot:webhook:delete"
+  }
+}
