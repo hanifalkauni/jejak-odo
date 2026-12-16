@@ -140,20 +140,20 @@ export function formatOilLabel(baseType: OilBaseType): string {
 
 export function formatUnlinkedPrompt(): string {
   return [
-    '🔒 <b>Akun Telegram belum terhubung dengan JejakOdo.</b>',
+    '🔒 <b>Akun Telegram Belum Terhubung</b>',
     '',
     'Cara menghubungkan:',
-    '1. Buka aplikasi web JejakOdo &rarr; menu <b>Pengaturan &rarr; Telegram</b>.',
-    '2. Klik tombol <b>Hubungkan Telegram</b> untuk membuka deep link, atau salin kode 6 karakter.',
-    '3. Kirim <code>/link KODE6CHAR</code> di chat ini.',
+    '1. Buka aplikasi web JejakOdo → menu <b>Pengaturan → Telegram</b>',
+    '2. Klik <b>Buka Bot Telegram</b> untuk tautan otomatis, atau salin kode 6 karakter',
+    '3. Kirim <code>/link KODE6CHAR</code> di chat ini',
   ].join('\n');
 }
 
 export function formatNoVehiclePrompt(): string {
   return [
-    '🏍️ <b>Belum ada motor aktif di akun Anda.</b>',
+    '🏍️ <b>Belum Ada Motor Aktif</b>',
     '',
-    'Silakan tambahkan motor pertama Anda melalui aplikasi web JejakOdo terlebih dahulu sebelum mencatat BBM atau servis.',
+    'Tambahkan motor pertama Anda melalui aplikasi web JejakOdo sebelum mencatat BBM atau servis.',
   ].join('\n');
 }
 
@@ -163,25 +163,29 @@ export function formatWelcomeLinkedMessage(params: {
   activeVehicleCount: number;
 }): string {
   const motorLine = params.activeVehicle
-    ? `Motor aktif saat ini: <b>${escapeHtmlText(params.activeVehicle.name)}</b> (Odo ${formatInt(params.activeVehicle.currentOdometer)} km).`
-    : 'Anda belum memiliki motor aktif — tambahkan motor di aplikasi web.';
+    ? `🏍️ Motor aktif: <b>${escapeHtmlText(params.activeVehicle.name)}</b> (${formatInt(params.activeVehicle.currentOdometer)} km)`
+    : '🏍️ Belum ada motor aktif — tambahkan motor di aplikasi web.';
 
-  return [
+  const lines = [
     `✅ <b>Berhasil terhubung!</b> Halo, ${escapeHtmlText(params.name)}.`,
     '',
     motorLine,
-    params.activeVehicleCount > 1
-      ? 'Gunakan /motor untuk mengganti motor aktif cepat.'
-      : '',
+  ];
+
+  if (params.activeVehicleCount > 1) {
+    lines.push('Kirim /motor untuk ganti motor aktif.');
+  }
+
+  lines.push(
     '',
-    'Perintah cepat:',
-    '• <code>/bensin 25400 4.2</code> &mdash; catat isi bensin',
-    '• <code>/oli</code> &mdash; catat ganti oli',
-    '• <code>/status</code> &mdash; cek ringkasan &amp; pengingat servis',
-    '• <code>/help</code> &mdash; panduan lengkap perintah',
-  ]
-    .filter(Boolean)
-    .join('\n');
+    '<b>Perintah Cepat</b>',
+    '• <code>/bensin 25400 4.2</code> — catat isi bensin',
+    '• /oli — catat ganti oli mesin',
+    '• /status — ringkasan &amp; pengingat servis',
+    '• /help — panduan lengkap perintah',
+  );
+
+  return lines.join('\n');
 }
 
 export function formatHelpMessage(): string {
@@ -189,24 +193,24 @@ export function formatHelpMessage(): string {
     '📖 <b>Panduan Perintah JejakOdo Bot</b>',
     '',
     '<b>Akun &amp; Motor</b>',
-    '• <code>/link &lt;kode&gt;</code> &mdash; hubungkan chat ke akun web JejakOdo',
-    '• <code>/unlink</code> &mdash; putuskan tautan Telegram',
-    '• <code>/motor</code> atau <code>/motor 2</code> &mdash; lihat / ganti motor aktif',
+    '• <code>/link KODE</code> — hubungkan chat ke akun web',
+    '• /unlink — putuskan tautan Telegram',
+    '• /motor atau <code>/motor 2</code> — pilih / ganti motor aktif',
     '',
     '<b>Catat BBM</b>',
     '• <code>/bensin &lt;odo&gt; &lt;liter&gt; [full|partial|e] [harga]</code>',
-    '  Contoh:',
+    '  Contoh cepat:',
     '  <code>/bensin 25400 4.2</code> (otomatis Full)',
     '  <code>/bensin 25.400 4,2 55k</code>',
     '  <code>/bensin 25400 2 partial 25.5k</code>',
     '  <code>/bensin 25400 4.0 e 50rb</code>',
-    '• <code>/bensin</code> (tanpa argumen) &mdash; mode tanya-jawab langkah demi langkah',
+    '• /bensin — mode tanya-jawab langkah demi langkah',
     '',
     '<b>Perawatan &amp; Riwayat</b>',
-    '• <code>/oli</code> &mdash; catat ganti oli mesin dengan tombol pilihan jenis oli',
-    '• <code>/status</code> &mdash; konsumsi BBM &amp; kesehatan komponen motor aktif',
-    '• <code>/undo</code> &mdash; batalkan catatan terakhir pada motor aktif',
-    '• <code>/cancel</code> &mdash; batalkan sesi input yang sedang berjalan',
+    '• /oli — catat ganti oli mesin dengan tombol jenis oli',
+    '• /status — konsumsi BBM &amp; kesehatan komponen',
+    '• /undo — batalkan catatan terakhir motor aktif',
+    '• /cancel — batalkan sesi input yang berjalan',
   ].join('\n');
 }
 
@@ -220,7 +224,7 @@ export function formatFuelSuccessMessage(params: {
   const lines: string[] = [];
 
   if (fuelLog.calculationStatus === 'CALCULATED') {
-    lines.push(`⛽ <b>BBM Tercatat &mdash; ${motorLabel}</b>`);
+    lines.push(`⛽ <b>BBM Tercatat — ${motorLabel}</b>`, '');
     lines.push(`Odometer: <b>${formatInt(fuelLog.odometer)} km</b>`);
     lines.push(`Isi: <b>${formatDecimal(fuelLog.liters)} L</b> (${fuelLog.isFull ? 'Full Tank' : 'Terkalkulasi'})`);
     if (distanceTraveled !== null) {
@@ -235,7 +239,7 @@ export function formatFuelSuccessMessage(params: {
       lines.push(`Biaya: <b>${formatCurrency(fuelLog.totalCost, params.currency)}</b>${costPerKmText}`);
     }
   } else if (fuelLog.calculationStatus === 'ACCUMULATING') {
-    lines.push(`⛽ <b>BBM Parsial Tercatat &mdash; ${motorLabel}</b>`);
+    lines.push(`⛽ <b>BBM Parsial Tercatat — ${motorLabel}</b>`, '');
     lines.push(`Odometer: <b>${formatInt(fuelLog.odometer)} km</b>`);
     lines.push(`Isi: <b>${formatDecimal(fuelLog.liters)} L</b>${fuelLog.isReserveMarker ? ' (Penanda Reserve E)' : ' (Partial)'}`);
     if (fuelLog.totalCost !== null) {
@@ -244,7 +248,7 @@ export function formatFuelSuccessMessage(params: {
     lines.push('');
     lines.push('ℹ️ <i>Liter diakumulasi dan akan otomatis dihitung pada pengisian Full berikutnya.</i>');
   } else if (fuelLog.calculationStatus === 'BASELINE') {
-    lines.push(`📍 <b>Titik Awal BBM Tercatat &mdash; ${motorLabel}</b>`);
+    lines.push(`📍 <b>Titik Awal BBM Tercatat — ${motorLabel}</b>`, '');
     lines.push(`Odometer: <b>${formatInt(fuelLog.odometer)} km</b>`);
     lines.push(`Isi: <b>${formatDecimal(fuelLog.liters)} L</b> (${fuelLog.isFull ? 'Full Tank' : 'Partial'})`);
     if (fuelLog.totalCost !== null) {
@@ -253,8 +257,8 @@ export function formatFuelSuccessMessage(params: {
     lines.push('');
     lines.push('ℹ️ <i>Ini catatan pertama Anda. Konsumsi km/L akan mulai tampil di pengisian Full berikutnya.</i>');
   } else {
-    lines.push(`⛽ <b>BBM Tercatat (${fuelLog.calculationStatus}) &mdash; ${motorLabel}</b>`);
-    lines.push(`Odometer: <b>${formatInt(fuelLog.odometer)} km</b> | Isi: <b>${formatDecimal(fuelLog.liters)} L</b>`);
+    lines.push(`⛽ <b>BBM Tercatat (${fuelLog.calculationStatus}) — ${motorLabel}</b>`, '');
+    lines.push(`Odometer: <b>${formatInt(fuelLog.odometer)} km</b> • Isi: <b>${formatDecimal(fuelLog.liters)} L</b>`);
   }
 
   if (warnings.includes('CONSUMPTION_ANOMALY')) {
@@ -316,7 +320,7 @@ export function formatTankCapacityWarning(params: {
   vehicleName: string;
 }): { text: string; keyboard: InlineKeyboard } {
   const text = [
-    `⚠️ <b>Melebihi Kapasitas Tangki &mdash; ${escapeHtmlText(params.vehicleName)}</b>`,
+    `⚠️ <b>Melebihi Kapasitas Tangki — ${escapeHtmlText(params.vehicleName)}</b>`,
     '',
     `Anda menginput <b>${formatDecimal(params.liters)} L</b>, sedangkan kapasitas tangki terdaftar adalah <b>${formatDecimal(params.tankCapacity)} L</b>.`,
     '',
@@ -341,7 +345,7 @@ export function formatMotorListMessage(vehicles: ReadonlyArray<VehicleView>): {
     const marker = v.isDefault ? ' ✅ <i>(Aktif)</i>' : '';
     const health = v.worstHealthStatus ? ` ${healthIcon(v.worstHealthStatus)}` : '';
     lines.push(
-      `${idx + 1}. <b>${escapeHtmlText(v.name)}</b> (${escapeHtmlText(v.brand)} ${escapeHtmlText(v.model)}) &mdash; ${formatInt(v.currentOdometer)} km${health}${marker}`,
+      `${idx + 1}. <b>${escapeHtmlText(v.name)}</b> (${escapeHtmlText(v.brand)} ${escapeHtmlText(v.model)}) — ${formatInt(v.currentOdometer)} km${health}${marker}`,
     );
 
     const buttonLabel = `${idx + 1}. ${v.name}${v.isDefault ? ' ✓' : ''}`.slice(0, 32);
@@ -372,7 +376,8 @@ export function formatOilLoggedMessage(params: {
   currency: string;
 }): string {
   const lines = [
-    `🛢️ <b>Ganti Oli Tercatat &mdash; ${escapeHtmlText(params.vehicleName)}</b>`,
+    `🛢️ <b>Ganti Oli Tercatat — ${escapeHtmlText(params.vehicleName)}</b>`,
+    '',
     `Komponen: <b>${escapeHtmlText(params.item.name)}</b>`,
     `Odometer: <b>${formatInt(params.log.odometer)} km</b>`,
   ];
@@ -442,7 +447,7 @@ export function formatStatusMessage(params: {
             : `sisa ${item.daysRemaining} hr`,
         );
       }
-      const remText = rem.length > 0 ? ` &mdash; ${rem.join(', ')}` : '';
+      const remText = rem.length > 0 ? ` — ${rem.join(', ')}` : '';
       lines.push(`${healthIcon(item.healthStatus)} <b>${escapeHtmlText(item.name)}</b>${remText}`);
     }
   }
@@ -455,7 +460,7 @@ export function formatUndoConfirmPrompt(
   currency: string,
 ): { text: string; keyboard: InlineKeyboard } {
   const lines: string[] = [
-    `↩️ <b>Konfirmasi Batalkan Catatan Terakhir &mdash; ${escapeHtmlText(summary.vehicleName)}</b>`,
+    `↩️ <b>Konfirmasi Hapus Catatan Terakhir — ${escapeHtmlText(summary.vehicleName)}</b>`,
     '',
   ];
 

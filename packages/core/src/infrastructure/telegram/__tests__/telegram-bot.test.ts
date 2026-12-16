@@ -34,7 +34,13 @@ import {
   parseOdometerToken,
   parsePriceToken,
 } from '../command-parser.js';
-import { CALLBACK_DATA, parseCallbackData } from '../formatters.js';
+import {
+  CALLBACK_DATA,
+  formatHelpMessage,
+  formatUnlinkedPrompt,
+  formatWelcomeLinkedMessage,
+  parseCallbackData,
+} from '../formatters.js';
 
 class MutableClock implements IClock {
   constructor(private current: Date = new Date('2026-12-16T05:00:00.000Z')) {}
@@ -738,5 +744,41 @@ describe('UT-10: Telegram Webhook Idempotency, Linking, Sessions & Callback Boun
       fuelLogAId,
     );
     expect(denied).toBeNull();
+  });
+
+  it('tidak menggunakan HTML entity terlarang Telegram (&mdash;/&rarr;) dan menjaga jarak paragraf', () => {
+    const unsupportedEntityPattern = /&(?!amp;|lt;|gt;|quot;)[a-zA-Z]+;/;
+
+    const welcomeMsg = formatWelcomeLinkedMessage({
+      name: 'Muhammad Hanif',
+      activeVehicle: {
+        id: '019582f0-9c44-7000-8000-0123456789ab',
+        userId: '019582f0-9c44-7000-8000-0123456789ac',
+        name: 'Malika',
+        brand: 'Honda',
+        model: 'Vario 160',
+        year: 2024,
+        plateNumber: null,
+        type: 'MATIC',
+        coolingType: 'LIQUID_COOLED',
+        tankCapacity: 5.5,
+        initialOdometer: 70000,
+        currentOdometer: 70034,
+        odometerOffset: 0,
+        isArchived: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      activeVehicleCount: 1,
+    });
+
+    const samples = [welcomeMsg, formatHelpMessage(), formatUnlinkedPrompt()];
+    for (const msg of samples) {
+      expect(msg).not.toMatch(unsupportedEntityPattern);
+    }
+
+    expect(welcomeMsg).toContain('\n\n');
+    expect(welcomeMsg).toContain('• /oli —');
+    expect(welcomeMsg).not.toContain('&mdash;');
   });
 });

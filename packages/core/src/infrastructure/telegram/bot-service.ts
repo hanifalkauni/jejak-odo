@@ -361,7 +361,7 @@ export class TelegramBotService {
         { vehicleId: vehicle.id } satisfies BensinSessionPayload,
       );
       await ctx.reply(
-        `⛽ <b>Catat BBM &mdash; ${escapeHtmlText(vehicle.name)}</b>\nOdometer terakhir: <b>${formatInt(vehicle.currentOdometer)} km</b>\n\nMasukkan angka <b>odometer</b> saat ini (contoh: <code>${vehicle.currentOdometer + 120}</code>).\nKetik /cancel untuk membatalkan.`,
+        `⛽ <b>Catat BBM — ${escapeHtmlText(vehicle.name)}</b>\nOdometer terakhir: <b>${formatInt(vehicle.currentOdometer)} km</b>\n\nMasukkan angka <b>odometer</b> saat ini (contoh: <code>${vehicle.currentOdometer + 120}</code>).\nKetik /cancel untuk membatalkan.`,
         { parse_mode: 'HTML' },
       );
       return;
@@ -414,7 +414,7 @@ export class TelegramBotService {
     );
 
     await ctx.reply(
-      `🛢️ <b>Catat Ganti ${escapeHtmlText(oilItem.name)} &mdash; ${escapeHtmlText(vehicle.name)}</b>\nOdometer terakhir: <b>${formatInt(vehicle.currentOdometer)} km</b>\n\nMasukkan angka <b>odometer</b> saat ganti oli (ketik /cancel untuk batal):`,
+      `🛢️ <b>Catat Ganti ${escapeHtmlText(oilItem.name)} — ${escapeHtmlText(vehicle.name)}</b>\nOdometer terakhir: <b>${formatInt(vehicle.currentOdometer)} km</b>\n\nMasukkan angka <b>odometer</b> saat ganti oli (ketik /cancel untuk batal):`,
       { parse_mode: 'HTML' },
     );
   }
