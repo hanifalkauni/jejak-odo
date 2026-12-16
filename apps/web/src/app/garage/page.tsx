@@ -84,14 +84,14 @@ function GarageContent() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Garasi Motor</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Garasi Motor</h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Kelola banyak motor; motor aktif default otomatis dipakai oleh Bot Telegram.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
             <input
               type="checkbox"
               checked={includeArchived}
@@ -150,18 +150,20 @@ function GarageContent() {
               <Card
                 key={v.id}
                 className={`flex flex-col justify-between p-5 ${
-                  v.isArchived ? 'bg-slate-50/80 opacity-80' : ''
+                  v.isArchived ? 'bg-slate-50/80 opacity-80 dark:bg-slate-900/50' : ''
                 }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-base font-bold text-slate-900">{v.name}</h2>
+                        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                          {v.name}
+                        </h2>
                         {v.isDefault && <Badge tone="success">Aktif Default</Badge>}
                         {v.isArchived && <Badge tone="neutral">Diarsipkan</Badge>}
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-600">
+                      <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                         {v.brand} {v.model} ({v.year})
                         {v.plateNumber ? ` • ${v.plateNumber}` : ''}
                       </p>
@@ -171,33 +173,35 @@ function GarageContent() {
                     )}
                   </div>
 
-                  <dl className="mt-4 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-xs">
+                  <dl className="mt-4 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-xs dark:bg-slate-800/60">
                     <div>
-                      <dt className="text-slate-500">Odometer</dt>
-                      <dd className="font-semibold text-slate-900 tabular-nums">
+                      <dt className="text-slate-500 dark:text-slate-400">Odometer</dt>
+                      <dd className="font-semibold text-slate-900 tabular-nums dark:text-slate-100">
                         {formatKm(v.currentOdometer)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Tangki</dt>
-                      <dd className="font-semibold text-slate-900 tabular-nums">
+                      <dt className="text-slate-500 dark:text-slate-400">Tangki</dt>
+                      <dd className="font-semibold text-slate-900 tabular-nums dark:text-slate-100">
                         {v.tankCapacity} L
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Transmisi</dt>
-                      <dd className="font-medium text-slate-800">{vehicleTypeLabel(v.type)}</dd>
+                      <dt className="text-slate-500 dark:text-slate-400">Transmisi</dt>
+                      <dd className="font-medium text-slate-800 dark:text-slate-200">
+                        {vehicleTypeLabel(v.type)}
+                      </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Pendingin</dt>
-                      <dd className="font-medium text-slate-800">
+                      <dt className="text-slate-500 dark:text-slate-400">Pendingin</dt>
+                      <dd className="font-medium text-slate-800 dark:text-slate-200">
                         {coolingTypeLabel(v.coolingType)}
                       </dd>
                     </div>
                   </dl>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                   {!v.isDefault && !v.isArchived && (
                     <Button
                       size="sm"
@@ -239,7 +243,7 @@ function GarageContent() {
                     )}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => setDeletingVehicle(v)}>
-                    <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                    <Trash2 className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
                   </Button>
                 </div>
               </Card>
@@ -269,7 +273,7 @@ function GarageContent() {
       >
         {deletingVehicle && (
           <div className="space-y-4">
-            <p className="text-xs text-slate-700">
+            <p className="text-xs text-slate-700 dark:text-slate-300">
               Semua catatan BBM dan riwayat servis untuk motor{' '}
               <strong>{deletingVehicle.name}</strong> akan ikut terhapus permanen. Gunakan fitur{' '}
               <em>Arsipkan</em> jika Anda hanya ingin menonaktifkan motor sementara.

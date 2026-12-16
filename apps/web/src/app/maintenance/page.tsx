@@ -110,8 +110,10 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Oli &amp; Perawatan Komponen</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+            Oli &amp; Perawatan Komponen
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {activeVehicle.name} • Odo {formatKm(activeVehicle.currentOdometer)}
           </p>
         </div>
@@ -136,14 +138,14 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-slate-200 pb-2">
+      <div className="flex gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
         <button
           type="button"
           onClick={() => setTab('items')}
           className={`cursor-pointer rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
             tab === 'items'
               ? 'bg-emerald-600 text-white'
-              : 'bg-white text-slate-600 hover:bg-slate-100'
+              : 'bg-white text-slate-600 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
           }`}
         >
           Komponen &amp; Jadwal ({items.length})
@@ -154,7 +156,7 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
           className={`cursor-pointer rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
             tab === 'logs'
               ? 'bg-emerald-600 text-white'
-              : 'bg-white text-slate-600 hover:bg-slate-100'
+              : 'bg-white text-slate-600 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
           }`}
         >
           Riwayat Servis
@@ -179,8 +181,10 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h2 className="text-sm font-bold text-slate-900">{item.name}</h2>
-                        <p className="mt-0.5 text-[11px] text-slate-500">
+                        <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                          {item.name}
+                        </h2>
+                        <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                           {item.actionType === 'REPLACE' ? 'Penggantian' : 'Pengecekan / Servis'}
                           {item.category === 'OIL' && item.currentOilBaseType
                             ? ` • ${oilBaseTypeLabel(item.currentOilBaseType)}`
@@ -190,10 +194,10 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
                       <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
                     </div>
 
-                    <div className="mt-3 space-y-1.5 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                    <div className="mt-3 space-y-1.5 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
                       <p className="tabular-nums">
                         Terakhir:{' '}
-                        <strong className="text-slate-800">
+                        <strong className="text-slate-800 dark:text-slate-100">
                           {item.lastServiceOdo !== null
                             ? `${formatKm(item.lastServiceOdo)} (${formatDateId(item.lastServiceDate)})`
                             : 'Belum pernah dicatat'}
@@ -201,7 +205,7 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
                       </p>
                       <p className="tabular-nums">
                         Jadwal berikutnya:{' '}
-                        <strong className="text-slate-800">
+                        <strong className="text-slate-800 dark:text-slate-100">
                           {item.nextDueOdo !== null || item.nextDueDate !== null
                             ? `${item.nextDueOdo !== null ? formatKm(item.nextDueOdo) : '—'} / ${formatDateId(item.nextDueDate)}`
                             : 'Menunggu catatan awal'}
@@ -219,7 +223,7 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
                         </span>
                       </p>
                       {item.healthStatus !== 'UNINITIALIZED' && (
-                        <p className="font-medium text-slate-800 tabular-nums">
+                        <p className="font-medium text-slate-800 tabular-nums dark:text-slate-100">
                           Sisa: {formatRemainingDetail(item.kmRemaining, item.daysRemaining)}
                         </p>
                       )}
@@ -264,7 +268,7 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
             <Card key={log.id} className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                     {itemNameMap.get(log.maintenanceItemId) ?? 'Komponen Perawatan'}
                   </h3>
                   <Badge tone="info">{log.source}</Badge>
@@ -272,26 +276,26 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
                     <Badge tone="neutral">{oilBaseTypeLabel(log.oilBaseType)}</Badge>
                   )}
                 </div>
-                <p className="text-xs text-slate-600 tabular-nums">
+                <p className="text-xs text-slate-600 tabular-nums dark:text-slate-300">
                   Odo <strong>{formatKm(log.odometer)}</strong> • {formatDateTimeId(log.servicedAt)}
                   {log.cost !== null ? ` • ${formatRupiah(log.cost)}` : ''}
                 </p>
                 {(log.brandOrSpec || log.notes) && (
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {[log.brandOrSpec, log.notes].filter(Boolean).join(' — ')}
                   </p>
                 )}
               </div>
 
               <Button size="sm" variant="outline" onClick={() => setDeletingLog(log)}>
-                <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                <Trash2 className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
                 <span>Hapus</span>
               </Button>
             </Card>
           ))}
 
           {meta && totalPages > 1 && (
-            <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
+            <div className="flex items-center justify-between pt-2 text-xs text-slate-600 dark:text-slate-400">
               <span>
                 Halaman {logPage} dari {totalPages}
               </span>
@@ -380,7 +384,7 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
             <input
               type="checkbox"
               checked={isCustomLocked}
@@ -390,7 +394,7 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
             <span>Kunci interval custom agar tidak tertimpa preset otomatis saat ganti jenis oli</span>
           </label>
 
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
             <Button type="button" variant="outline" onClick={() => setEditingItem(null)}>
               Batal
             </Button>
@@ -410,7 +414,7 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
       >
         {deletingLog && (
           <div className="space-y-4">
-            <p className="text-xs text-slate-700">
+            <p className="text-xs text-slate-700 dark:text-slate-300">
               Hapus catatan servis{' '}
               <strong>{itemNameMap.get(deletingLog.maintenanceItemId) ?? 'Komponen'}</strong> pada{' '}
               <strong>{formatKm(deletingLog.odometer)}</strong>?

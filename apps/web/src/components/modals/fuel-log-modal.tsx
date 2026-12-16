@@ -237,13 +237,15 @@ export function FuelLogModal({
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-700">Metode Input Volume BBM</span>
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Metode Input Volume BBM
+            </span>
             <button
               type="button"
               onClick={() => setDeriveFromCost((prev) => !prev)}
-              className="cursor-pointer text-xs font-semibold text-emerald-700 hover:underline"
+              className="cursor-pointer text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
             >
               {deriveFromCost ? 'Input Liter Langsung' : 'Hitung dari Rupiah / Liter'}
             </button>
@@ -310,7 +312,7 @@ export function FuelLogModal({
                 </div>
               </div>
               {derivedPreview && (
-                <p className="text-xs font-medium text-emerald-700 tabular-nums">
+                <p className="text-xs font-medium text-emerald-700 tabular-nums dark:text-emerald-400">
                   Estimasi volume: <strong>{derivedPreview} L</strong>
                 </p>
               )}
@@ -334,20 +336,20 @@ export function FuelLogModal({
                 onClick={() => setTankMode(opt.key)}
                 className={`h-9 cursor-pointer rounded-lg border text-xs font-semibold transition-colors ${
                   tankMode === opt.key
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
                 }`}
               >
                 {opt.label}
               </button>
             ))}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
             Full Tank diperlukan untuk menghitung konsumsi km/L aktual.
           </p>
         </div>
 
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 p-3 text-xs text-slate-700">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 p-3 text-xs text-slate-700 dark:border-slate-800 dark:text-slate-300">
           <input
             type="checkbox"
             checked={missedPrevious}
@@ -355,7 +357,7 @@ export function FuelLogModal({
             className="mt-0.5 h-4 w-4 accent-emerald-600"
           />
           <span>
-            <strong className="block font-semibold text-slate-900">
+            <strong className="block font-semibold text-slate-900 dark:text-slate-100">
               Lupa mencatat pengisian sebelumnya
             </strong>
             Memutus rantai sementara agar km/L tidak menjadi terlalu boros/tidak akurat.
@@ -387,7 +389,7 @@ export function FuelLogModal({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+        <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           <Button type="button" variant="outline" onClick={onClose}>
             Batal
           </Button>

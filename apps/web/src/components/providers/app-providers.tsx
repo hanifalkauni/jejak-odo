@@ -19,6 +19,7 @@ import {
   setAccessToken,
   setOnUnauthorized,
 } from '@/lib/api-client';
+import { ThemeProvider } from '@/components/providers/theme-provider';
 import type { UserProfileDto } from '@/lib/types';
 
 interface AuthContextValue {
@@ -139,9 +140,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 

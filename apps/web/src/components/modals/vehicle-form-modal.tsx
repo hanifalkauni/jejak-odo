@@ -285,8 +285,8 @@ export function VehicleFormModal({
         </div>
 
         {!isEdit && (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-800">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
               <input
                 type="checkbox"
                 checked={includeInitialOil}
@@ -352,7 +352,7 @@ export function VehicleFormModal({
           </div>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+        <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           <Button type="button" variant="outline" onClick={onClose}>
             Batal
           </Button>

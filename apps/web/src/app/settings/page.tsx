@@ -17,6 +17,7 @@ import {
   Select,
   Spinner,
 } from '@/components/ui/primitives';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { profileApi } from '@/lib/api-client';
 import { formatDateTimeId } from '@/lib/format';
 import type { TelegramLinkTokenDto } from '@/lib/types';
@@ -107,15 +108,30 @@ function SettingsContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Pengaturan Akun &amp; Integrasi</h1>
-        <p className="text-xs text-slate-500">
-          Atur preferensi pengingat, ambang deteksi anomali BBM, dan tautan Bot Telegram.
+        <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+          Pengaturan Akun &amp; Integrasi
+        </h1>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Atur preferensi pengingat, ambang deteksi anomali BBM, tampilan tema, dan tautan Bot Telegram.
         </p>
       </div>
 
+      {/* Tema Tampilan */}
+      <Card className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+        <div>
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Tampilan Tema</h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Pilih mode Terang, Gelap, atau ikuti pengaturan perangkat Anda secara otomatis.
+          </p>
+        </div>
+        <ThemeToggle variant="segmented" />
+      </Card>
+
       {/* Profil */}
       <Card className="p-5 sm:p-6">
-        <h2 className="text-base font-bold text-slate-900">Profil &amp; Preferensi</h2>
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+          Profil &amp; Preferensi
+        </h2>
         <form
           className="mt-4 space-y-4"
           onSubmit={(e) => {
@@ -211,7 +227,7 @@ function SettingsContent() {
             </div>
           </div>
 
-          <div className="flex justify-end border-t border-slate-100 pt-4">
+          <div className="flex justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
             <Button type="submit" loading={updateProfileMutation.isPending}>
               Simpan Perubahan Profil
             </Button>
@@ -223,8 +239,10 @@ function SettingsContent() {
       <Card className="space-y-4 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Integrasi Bot Telegram</h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Integrasi Bot Telegram
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Input cepat langsung dari SPBU via /bensin dan notifikasi pengingat servis.
             </p>
           </div>
@@ -240,8 +258,8 @@ function SettingsContent() {
         {tgStatusQuery.isLoading ? (
           <Spinner label="Memeriksa status Telegram..." />
         ) : tgStatus?.linked ? (
-          <div className="flex flex-col justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center">
-            <div className="text-xs text-emerald-950">
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center dark:border-emerald-800/80 dark:bg-emerald-950/50">
+            <div className="text-xs text-emerald-950 dark:text-emerald-200">
               <p className="font-semibold">
                 Terhubung ke{' '}
                 {tgStatus.telegramUsername
@@ -254,7 +272,7 @@ function SettingsContent() {
               </p>
             </div>
             <Button size="sm" variant="outline" onClick={() => setUnlinkOpen(true)}>
-              <Unlink className="h-3.5 w-3.5 text-rose-600" />
+              <Unlink className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
               <span>Putuskan Tautan</span>
             </Button>
           </div>
@@ -280,11 +298,13 @@ function SettingsContent() {
             </div>
 
             {linkToken && (
-              <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+              <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-800/80 dark:bg-emerald-950/50">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-medium text-emerald-900">Kode Tautan 6 Karakter</p>
-                    <p className="font-mono text-2xl font-bold tracking-widest text-emerald-950">
+                    <p className="text-xs font-medium text-emerald-900 dark:text-emerald-300">
+                      Kode Tautan 6 Karakter
+                    </p>
+                    <p className="font-mono text-2xl font-bold tracking-widest text-emerald-950 dark:text-emerald-100">
                       {linkToken.shortCode}
                     </p>
                   </div>
@@ -320,7 +340,7 @@ function SettingsContent() {
                     </a>
                   </div>
                 </div>
-                <p className="text-[11px] text-emerald-900">
+                <p className="text-[11px] text-emerald-900 dark:text-emerald-300">
                   Berlaku hingga {formatDateTimeId(linkToken.expiresAt)} (10 menit).
                 </p>
               </div>
@@ -332,8 +352,8 @@ function SettingsContent() {
       {/* Logout Card (terutama untuk viewport mobile) */}
       <Card className="flex items-center justify-between p-5 md:hidden">
         <div>
-          <p className="text-sm font-semibold text-slate-900">Sesi Akun</p>
-          <p className="text-xs text-slate-500">{user?.email}</p>
+          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Sesi Akun</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{user?.email}</p>
         </div>
         <Button
           variant="outline"

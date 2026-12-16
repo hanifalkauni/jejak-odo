@@ -95,8 +95,10 @@ function FuelLogsContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Riwayat Pengisian BBM</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+            Riwayat Pengisian BBM
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {activeVehicle.name} • Mendukung entri backdated &amp; rekalkulasi rantai otomatis
           </p>
         </div>
@@ -237,26 +239,32 @@ function FuelLogsContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
                 <Card key={log.id} className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-sm font-bold text-slate-900 tabular-nums">
+                      <p className="text-sm font-bold text-slate-900 tabular-nums dark:text-slate-100">
                         {formatKm(log.odometer)} • {formatLiters(log.liters)}
                       </p>
-                      <p className="text-[11px] text-slate-500">{formatDateTimeId(log.loggedAt)}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {formatDateTimeId(log.loggedAt)}
+                      </p>
                     </div>
                     <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                     <div>
-                      <span className="text-slate-500">Konsumsi: </span>
-                      <strong className="tabular-nums">{formatKmpl(log.kmPerLiter)}</strong>
+                      <span className="text-slate-500 dark:text-slate-400">Konsumsi: </span>
+                      <strong className="tabular-nums text-slate-800 dark:text-slate-200">
+                        {formatKmpl(log.kmPerLiter)}
+                      </strong>
                     </div>
                     <div>
-                      <span className="text-slate-500">Biaya: </span>
-                      <strong className="tabular-nums">{formatRupiah(log.totalCost)}</strong>
+                      <span className="text-slate-500 dark:text-slate-400">Biaya: </span>
+                      <strong className="tabular-nums text-slate-800 dark:text-slate-200">
+                        {formatRupiah(log.totalCost)}
+                      </strong>
                     </div>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                     <div className="flex flex-wrap gap-1">
                       <Badge tone="neutral">{log.isFull ? 'Full' : log.isReserveMarker ? 'Reserve E' : 'Partial'}</Badge>
                       {log.missedPrevious && <Badge tone="warning">Lupa Catat</Badge>}
@@ -274,7 +282,7 @@ function FuelLogsContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => setDeletingLog(log)}>
-                        <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                        <Trash2 className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
                       </Button>
                     </div>
                   </div>
@@ -286,7 +294,7 @@ function FuelLogsContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
           {/* Desktop Table */}
           <Card className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Tanggal</th>
                   <th className="px-4 py-3 text-right">Odometer</th>
@@ -299,17 +307,21 @@ function FuelLogsContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
                   <th className="px-4 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {logs.map((log) => {
                   const statusMeta = fuelStatusMeta(log.calculationStatus);
                   return (
-                    <tr key={log.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 text-slate-700">{formatDateTimeId(log.loggedAt)}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
+                    <tr key={log.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                      <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
+                        {formatDateTimeId(log.loggedAt)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums dark:text-slate-100">
                         {formatKm(log.odometer)}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums">{formatLiters(log.liters)}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-800 dark:text-slate-200">
+                        {formatLiters(log.liters)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-800 dark:text-slate-200">
                         {formatRupiah(log.totalCost)}
                       </td>
                       <td className="px-4 py-3">
@@ -323,7 +335,7 @@ function FuelLogsContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
                       <td className="px-4 py-3">
                         <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
+                      <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums dark:text-slate-100">
                         {formatKmpl(log.kmPerLiter)}
                       </td>
                       <td className="px-4 py-3">
@@ -342,7 +354,7 @@ function FuelLogsContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
                           <Button size="sm" variant="ghost" onClick={() => setDeletingLog(log)}>
-                            <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                            <Trash2 className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
                           </Button>
                         </div>
                       </td>
@@ -355,7 +367,7 @@ function FuelLogsContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
 
           {/* Pagination */}
           {meta && totalPages > 1 && (
-            <div className="flex items-center justify-between text-xs text-slate-600">
+            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
               <span>
                 Halaman {page} dari {totalPages} ({meta.total} catatan)
               </span>
@@ -411,7 +423,7 @@ function FuelLogsContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
       >
         {deletingLog && (
           <div className="space-y-4">
-            <p className="text-xs text-slate-700">
+            <p className="text-xs text-slate-700 dark:text-slate-300">
               Anda akan menghapus log BBM pada <strong>{formatKm(deletingLog.odometer)}</strong> (
               <strong>{formatLiters(deletingLog.liters)}</strong>) tanggal{' '}
               {formatDateTimeId(deletingLog.loggedAt)}.

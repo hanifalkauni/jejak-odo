@@ -23,6 +23,7 @@ import {
   Select,
   Spinner,
 } from '@/components/ui/primitives';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { profileApi, vehicleApi } from '@/lib/api-client';
 import { coolingTypeLabel, formatDateTimeId, oilBaseTypeLabel, vehicleTypeLabel } from '@/lib/format';
 import type { TelegramLinkTokenDto } from '@/lib/types';
@@ -112,18 +113,25 @@ export default function OnboardingPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-5 py-10">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+          <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
             Langkah {step} dari 2
           </span>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
             {step === 1 ? 'Daftarkan Motor Pertama' : 'Hubungkan Bot Telegram'}
           </h1>
         </div>
-        <div className="flex gap-1.5">
-          <span className={`h-2 w-8 rounded-full ${step >= 1 ? 'bg-emerald-600' : 'bg-slate-200'}`} />
-          <span className={`h-2 w-8 rounded-full ${step >= 2 ? 'bg-emerald-600' : 'bg-slate-200'}`} />
+        <div className="flex items-center gap-3">
+          <div className="flex gap-1.5">
+            <span
+              className={`h-2 w-8 rounded-full ${step >= 1 ? 'bg-emerald-600' : 'bg-slate-200 dark:bg-slate-700'}`}
+            />
+            <span
+              className={`h-2 w-8 rounded-full ${step >= 2 ? 'bg-emerald-600' : 'bg-slate-200 dark:bg-slate-700'}`}
+            />
+          </div>
+          <ThemeToggle variant="icon" />
         </div>
       </div>
 
@@ -265,8 +273,8 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-800">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
                 <input
                   type="checkbox"
                   checked={includeInitialOil}
@@ -331,10 +339,10 @@ export default function OnboardingPage() {
         <Card className="space-y-5 p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Tautkan Bot Telegram (Opsional)
               </h2>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 Catat isi bensin dan ganti oli langsung lewat chat Telegram, atau lewati dan atur nanti di Pengaturan.
               </p>
             </div>
@@ -362,11 +370,13 @@ export default function OnboardingPage() {
                   Buat Tautan &amp; Kode Telegram
                 </Button>
               ) : (
-                <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+                <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-800/80 dark:bg-emerald-950/50">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs font-medium text-emerald-900">Kode Tautan 6 Karakter</p>
-                      <p className="font-mono text-2xl font-bold tracking-widest text-emerald-950">
+                      <p className="text-xs font-medium text-emerald-900 dark:text-emerald-300">
+                        Kode Tautan 6 Karakter
+                      </p>
+                      <p className="font-mono text-2xl font-bold tracking-widest text-emerald-950 dark:text-emerald-100">
                         {linkToken.shortCode}
                       </p>
                     </div>
@@ -402,7 +412,7 @@ export default function OnboardingPage() {
                       </a>
                     </div>
                   </div>
-                  <p className="text-[11px] text-emerald-900">
+                  <p className="text-[11px] text-emerald-900 dark:text-emerald-300">
                     Berlaku sampai {formatDateTimeId(linkToken.expiresAt)} (10 menit).
                   </p>
                 </div>
@@ -421,9 +431,9 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-4">
-            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          <div className="flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               Motor pertama sudah siap!
             </span>
             <Button type="button" size="lg" onClick={() => router.replace('/dashboard')}>

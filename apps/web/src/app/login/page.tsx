@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/providers/app-providers';
 import { AlertBanner, Button, Card, Input, Label, Spinner } from '@/components/ui/primitives';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { vehicleApi } from '@/lib/api-client';
 
 export default function LoginPage() {
@@ -46,14 +47,21 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10">
+      <div className="mb-4 flex justify-end">
+        <ThemeToggle variant="icon" />
+      </div>
       <div className="mb-6 text-center">
         <Link href="/" className="inline-flex items-center gap-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-sm font-bold text-white">
             JO
           </span>
-          <span className="text-xl font-bold tracking-tight text-slate-900">JejakOdo</span>
+          <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            JejakOdo
+          </span>
         </Link>
-        <p className="mt-2 text-xs text-slate-500">Masuk untuk mengelola catatan motor Anda</p>
+        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+          Masuk untuk mengelola catatan motor Anda
+        </p>
       </div>
 
       <Card className="p-6">
@@ -100,9 +108,12 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        <p className="mt-5 text-center text-xs text-slate-600">
+        <p className="mt-5 text-center text-xs text-slate-600 dark:text-slate-400">
           Belum punya akun?{' '}
-          <Link href="/register" className="font-semibold text-emerald-700 hover:underline">
+          <Link
+            href="/register"
+            className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+          >
             Daftar di sini
           </Link>
         </p>

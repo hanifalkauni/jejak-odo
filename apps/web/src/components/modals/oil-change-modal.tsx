@@ -162,7 +162,7 @@ export function OilChangeModal({
         </div>
 
         {isOilCategory && (
-          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
             <div>
               <Label htmlFor="oil-base-type">Jenis Base Oil</Label>
               <Select
@@ -178,7 +178,7 @@ export function OilChangeModal({
                 ))}
               </Select>
             </div>
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
               <input
                 type="checkbox"
                 checked={updateIntervalToPreset}
@@ -228,7 +228,7 @@ export function OilChangeModal({
           />
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+        <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           <Button type="button" variant="outline" onClick={onClose}>
             Batal
           </Button>
