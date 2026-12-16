@@ -22,10 +22,11 @@ Dokumen ini menjadi *runbook* langkah demi langkah untuk men-deploy **JejakOdo**
 
 Repository ini menggunakan **pnpm monorepo** dengan konfigurasi siap pakai di [`vercel.json`](../vercel.json):
 - **Framework Preset:** `Next.js`
+- **Root Directory:** `apps/web`
 - **Region Serverless:** `sin1` (Singapore)
 - **Install Command:** `pnpm install`
 - **Build Command:** `pnpm --filter @jejakodo/web build`
-- **Output Directory:** `apps/web/.next`
+- **Output Directory:** `.next` *(default Next.js ketika Root Directory = `apps/web`)*
 
 ### Environment Variables (Vercel Dashboard &rarr; Project Settings &rarr; Environment Variables)
 

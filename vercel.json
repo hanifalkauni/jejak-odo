@@ -3,6 +3,5 @@
   "framework": "nextjs",
   "regions": ["sin1"],
   "installCommand": "pnpm install",
-  "buildCommand": "pnpm --filter @jejakodo/web build",
-  "outputDirectory": "apps/web/.next"
+  "buildCommand": "pnpm --filter @jejakodo/web build"
 }
