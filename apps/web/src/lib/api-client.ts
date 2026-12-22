@@ -402,6 +402,25 @@ export const maintenanceApi = {
     });
   },
 
+  snoozeItem(vehicleId: string, itemId: string, days = 7): Promise<MaintenanceItemDto> {
+    return apiRequest<MaintenanceItemDto>(
+      `/vehicles/${vehicleId}/maintenance-items/${itemId}/snooze`,
+      {
+        method: 'POST',
+        body: { days },
+      },
+    );
+  },
+
+  unsnoozeItem(vehicleId: string, itemId: string): Promise<MaintenanceItemDto> {
+    return apiRequest<MaintenanceItemDto>(
+      `/vehicles/${vehicleId}/maintenance-items/${itemId}/snooze`,
+      {
+        method: 'DELETE',
+      },
+    );
+  },
+
   listLogs(
     vehicleId: string,
     query: { page?: number; limit?: number; maintenanceItemId?: string } = {},

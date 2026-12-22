@@ -2,7 +2,7 @@
 
 import { MAINTENANCE_ACTION_TYPES, type MaintenanceActionType } from '@jejakodo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, ReceiptText, Trash2, Wrench } from 'lucide-react';
+import { Bell, BellOff, Pencil, Plus, ReceiptText, Trash2, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
 import { CustomItemModal } from '@/components/modals/custom-item-modal';
@@ -111,6 +111,24 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
         queryClient.invalidateQueries({ queryKey: ['service-sessions'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['vehicles'] }),
+      ]);
+    },
+  });
+
+  const snoozeMutation = useMutation({
+    mutationFn: ({ itemId, days }: { itemId: string; days: number }) =>
+      days > 0
+        ? maintenanceApi.snoozeItem(activeVehicle.id, itemId, days)
+        : maintenanceApi.unsnoozeItem(activeVehicle.id, itemId),
+    onSuccess: async (updated) => {
+      setFlashMessage(
+        updated.isSnoozed && updated.snoozedUntil
+          ? `Pengingat "${updated.name}" ditunda hingga ${formatDateId(updated.snoozedUntil)}.`
+          : `Pengingat "${updated.name}" kembali aktif.`,
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['maintenance-items'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
       ]);
     },
   });
@@ -260,6 +278,11 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
                             {item.name}
                           </h2>
                           {item.isCustom && <Badge tone="info">Kustom</Badge>}
+                          {item.isSnoozed && item.snoozedUntil && (
+                            <Badge tone="neutral">
+                              Snooze s/d {formatDateId(item.snoozedUntil)}
+                            </Badge>
+                          )}
                           {!item.isActive && <Badge tone="neutral">Nonaktif</Badge>}
                         </div>
                         <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
@@ -309,6 +332,38 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                    {item.isActive && item.isSnoozed ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        loading={
+                          snoozeMutation.isPending &&
+                          snoozeMutation.variables?.itemId === item.id
+                        }
+                        onClick={() => snoozeMutation.mutate({ itemId: item.id, days: 0 })}
+                      >
+                        <Bell className="h-3.5 w-3.5" />
+                        <span>Batalkan Snooze</span>
+                      </Button>
+                    ) : (
+                      item.isActive &&
+                      (item.healthStatus === 'WARNING' ||
+                        item.healthStatus === 'DUE' ||
+                        item.healthStatus === 'OVERDUE') && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          loading={
+                            snoozeMutation.isPending &&
+                            snoozeMutation.variables?.itemId === item.id
+                          }
+                          onClick={() => snoozeMutation.mutate({ itemId: item.id, days: 7 })}
+                        >
+                          <BellOff className="h-3.5 w-3.5" />
+                          <span>Snooze 7 Hari</span>
+                        </Button>
+                      )
+                    )}
                     <Button size="sm" variant="outline" onClick={() => openEditItem(item)}>
                       <Pencil className="h-3.5 w-3.5" />
                       <span>Atur</span>

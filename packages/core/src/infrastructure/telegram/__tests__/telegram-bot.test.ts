@@ -37,6 +37,8 @@ import {
 import {
   CALLBACK_DATA,
   formatHelpMessage,
+  formatProactiveReminderKeyboard,
+  formatProactiveReminderMessage,
   formatUnlinkedPrompt,
   formatWelcomeLinkedMessage,
   parseCallbackData,
@@ -75,6 +77,9 @@ function createTelegramInMemoryEnv() {
       },
       async findByTelegramChatId(chatId) {
         return [...store.users.values()].find((u) => u.telegramChatId === chatId) ?? null;
+      },
+      async findAllWithTelegramLinked() {
+        return [...store.users.values()].filter((u) => u.telegramChatId !== null);
       },
       async create(user) {
         store.users.set(user.id, user);
@@ -787,5 +792,58 @@ describe('UT-10: Telegram Webhook Idempotency, Linking, Sessions & Callback Boun
     expect(welcomeMsg).toContain('• /oli —');
     expect(welcomeMsg).not.toContain('&mdash;');
     expect(formatHelpMessage()).toContain('/servis');
+  });
+
+  it('memvalidasi callback mi:snz7 <= 64 byte & escaping HTML pada pengingat proaktif', () => {
+    const itemId = '019582f0-9c44-7000-8000-0123456789ab';
+    const rawCallback = CALLBACK_DATA.maintenanceSnooze7(itemId);
+    expect(Buffer.byteLength(rawCallback, 'utf8')).toBeLessThanOrEqual(64);
+    expect(parseCallbackData(rawCallback)).toEqual({
+      type: 'MAINTENANCE_SNOOZE_7',
+      itemId,
+    });
+
+    const msg = formatProactiveReminderMessage({
+      userId: '019582f0-9c44-7000-8000-0123456789ac',
+      vehicleId: '019582f0-9c44-7000-8000-0123456789ad',
+      vehicleName: 'Vario <160> & Co',
+      items: [
+        {
+          maintenanceItemId: itemId,
+          itemName: 'Oli Mesin <Full>',
+          status: 'OVERDUE',
+          kmRemaining: -150,
+          daysRemaining: -5,
+          nextDueOdo: 27500,
+          nextDueDate: '2026-12-10',
+        },
+      ],
+    });
+
+    const unsupportedEntityPattern = /&(?!amp;|lt;|gt;|quot;)[a-zA-Z]+;/;
+    expect(msg).not.toMatch(unsupportedEntityPattern);
+    expect(msg).toContain('Vario &lt;160&gt; &amp; Co');
+    expect(msg).toContain('Oli Mesin &lt;Full&gt;');
+    expect(msg).toContain('OVERDUE');
+
+    const kb = formatProactiveReminderKeyboard({
+      userId: '019582f0-9c44-7000-8000-0123456789ac',
+      vehicleId: '019582f0-9c44-7000-8000-0123456789ad',
+      vehicleName: 'Vario 160',
+      items: [
+        {
+          maintenanceItemId: itemId,
+          itemName: 'Oli Mesin',
+          status: 'OVERDUE',
+          kmRemaining: -150,
+          daysRemaining: -5,
+          nextDueOdo: 27500,
+          nextDueDate: '2026-12-10',
+        },
+      ],
+    });
+    expect(kb.inline_keyboard.length).toBe(1);
+    const btn = kb.inline_keyboard[0]![0] as { callback_data?: string };
+    expect(btn.callback_data).toBe(rawCallback);
   });
 });

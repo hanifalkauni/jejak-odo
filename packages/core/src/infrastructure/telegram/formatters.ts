@@ -9,6 +9,7 @@ import type {
 } from '../../application/maintenance/maintenance.usecase.js';
 import type { UndoableLogSummary } from '../../application/telegram/telegram-link.usecase.js';
 import type { VehicleView } from '../../application/vehicles/vehicle.usecase.js';
+import type { AlertPayload } from '../../domain/ports/notification.port.js';
 import type { VehicleRecord } from '../../domain/entities/vehicle.entity.js';
 import { escapeHtmlText } from './command-parser.js';
 
@@ -25,6 +26,7 @@ export const CALLBACK_DATA = {
   servisToggleItem: (itemId: string) => `srv:t:${itemId}`,
   servisNext: 'srv:next',
   servisCancel: 'srv:cancel',
+  maintenanceSnooze7: (itemId: string) => `mi:snz7:${itemId}`,
   undoConfirmFuel: (logId: string) => `undo:cf:f:${logId}`,
   undoConfirmMaint: (logId: string) => `undo:cf:m:${logId}`,
   undoCancel: 'undo:cancel',
@@ -45,6 +47,7 @@ export type ParsedCallbackAction =
   | { readonly type: 'SERVIS_TOGGLE_ITEM'; readonly itemId: string }
   | { readonly type: 'SERVIS_NEXT' }
   | { readonly type: 'SERVIS_CANCEL' }
+  | { readonly type: 'MAINTENANCE_SNOOZE_7'; readonly itemId: string }
   | { readonly type: 'UNDO_CONFIRM_FUEL'; readonly logId: string }
   | { readonly type: 'UNDO_CONFIRM_MAINT'; readonly logId: string }
   | { readonly type: 'UNDO_CANCEL' }
@@ -91,6 +94,9 @@ export function parseCallbackData(raw: string): ParsedCallbackAction | null {
   }
   if (raw.startsWith('srv:t:')) {
     return { type: 'SERVIS_TOGGLE_ITEM', itemId: raw.slice(6) };
+  }
+  if (raw.startsWith('mi:snz7:')) {
+    return { type: 'MAINTENANCE_SNOOZE_7', itemId: raw.slice(8) };
   }
   if (raw.startsWith('undo:cf:f:')) {
     return { type: 'UNDO_CONFIRM_FUEL', logId: raw.slice(10) };
@@ -572,4 +578,79 @@ export function formatServisSessionLoggedMessage(params: {
   }
 
   return lines.join('\n');
+}
+
+function alertStatusLabel(status: 'WARNING' | 'DUE' | 'OVERDUE'): string {
+  switch (status) {
+    case 'OVERDUE':
+      return 'OVERDUE';
+    case 'DUE':
+      return 'JATUH TEMPO';
+    case 'WARNING':
+      return 'MENDEKATI';
+  }
+}
+
+export function formatProactiveReminderMessage(payload: AlertPayload): string {
+  const lines = [
+    `🔔 <b>Pengingat Perawatan — ${escapeHtmlText(payload.vehicleName)}</b>`,
+    '',
+    'Komponen berikut memerlukan perhatian Anda:',
+    '',
+  ];
+
+  for (const item of payload.items) {
+    const details: string[] = [];
+    if (item.kmRemaining !== null) {
+      details.push(
+        item.kmRemaining <= 0
+          ? `lewat ${formatInt(Math.abs(item.kmRemaining))} km`
+          : `sisa ${formatInt(item.kmRemaining)} km`,
+      );
+    }
+    if (item.daysRemaining !== null) {
+      details.push(
+        item.daysRemaining <= 0
+          ? `lewat ${Math.abs(item.daysRemaining)} hari`
+          : `sisa ${item.daysRemaining} hari`,
+      );
+    }
+    const target: string[] = [];
+    if (item.nextDueOdo !== null) {
+      target.push(`${formatInt(item.nextDueOdo)} km`);
+    }
+    if (item.nextDueDate) {
+      target.push(item.nextDueDate);
+    }
+
+    const detailText = details.length > 0 ? ` (${details.join(' / ')})` : '';
+    const targetText = target.length > 0 ? `\n   Target: ${target.join(' • ')}` : '';
+    lines.push(
+      `${healthIcon(item.status)} <b>${escapeHtmlText(item.itemName)}</b> — <b>${alertStatusLabel(item.status)}</b>${detailText}${targetText}`,
+    );
+  }
+
+  lines.push('');
+  lines.push('Gunakan /oli atau /servis setelah selesai perawatan, atau tunda pengingat di bawah:');
+
+  return lines.join('\n');
+}
+
+export function formatProactiveReminderKeyboard(payload: AlertPayload): InlineKeyboard {
+  const keyboard = new InlineKeyboard();
+  const displayItems = payload.items.slice(0, 6);
+
+  displayItems.forEach((item, index) => {
+    const truncatedName =
+      item.itemName.length > 22 ? `${item.itemName.slice(0, 21)}…` : item.itemName;
+    keyboard.text(
+      `🔕 Snooze 7 Hari — ${truncatedName}`,
+      CALLBACK_DATA.maintenanceSnooze7(item.maintenanceItemId),
+    );
+    if (index < displayItems.length - 1) {
+      keyboard.row();
+    }
+  });
+
+  return keyboard;
 }

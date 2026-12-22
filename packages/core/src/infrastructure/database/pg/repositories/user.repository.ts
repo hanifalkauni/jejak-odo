@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { UserRecord } from '../../../../domain/entities/user.entity.js';
 import type {
   IRefreshTokenRepository,
@@ -40,6 +40,14 @@ export class PgUserRepository implements IUserRepository {
       .where(eq(users.telegramChatId, chatId))
       .limit(1);
     return rows[0] ? mapUserRow(rows[0]) : null;
+  }
+
+  async findAllWithTelegramLinked(): Promise<UserRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(users)
+      .where(isNotNull(users.telegramChatId));
+    return rows.map(mapUserRow);
   }
 
   async create(user: UserRecord): Promise<UserRecord> {

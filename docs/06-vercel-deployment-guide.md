@@ -80,3 +80,37 @@ Setelah deployment Vercel Production berstatus **Ready**:
    - Buka `/register` (atau `/login`) &rarr; selesaikan `/onboarding` (tambah motor pertama + generate kode tautan Telegram).
    - Kirim `/link <KODE>` di Telegram &rarr; bot membalas sambutan dan motor aktif.
    - Uji `/bensin 25400 4.2 55k`, cek hasil di `/dashboard` & `/fuel-logs`, lalu uji `/undo`.
+
+---
+
+## 5. Konfigurasi Scheduled Cron Jobs (`/api/cron/*`)
+
+Endpoint cron dilindungi header `Authorization: Bearer <CRON_SECRET>` yang diverifikasi dengan `crypto.timingSafeEqual` (HTTP `401 CRON_UNAUTHORIZED` jika tidak cocok).
+
+| Endpoint | Method | Jadwal Disarankan | Fungsi |
+| --- | --- | --- | --- |
+| `/api/cron/reminders` | `GET` / `POST` | Per jam (`0 * * * *`) | Mengirim pengingat proaktif Telegram untuk pengguna yang jam lokalnya (`user.timezone`) = `user.reminderHour` |
+| `/api/cron/cleanup` | `GET` / `POST` | Harian (`0 3 * * *`) | Membersihkan `telegram_link_tokens`, `refresh_tokens`, `telegram_sessions`, `telegram_processed_updates`, dan `rate_limit_buckets` kedaluwarsa |
+
+### Opsi A — Vercel Hobby (Gratis via External Cron)
+
+Karena Vercel Hobby membatasi cron bawaan maksimal 1× per hari, gunakan layanan eksternal gratis seperti **cron-job.org** atau **GitHub Actions Schedule**:
+
+1. **cron-job.org:** Buat 2 job dengan header HTTP:
+   - `Authorization: Bearer <CRON_SECRET>`
+   - Job 1: `GET https://<domain-vercel>/api/cron/reminders` — schedule `0 * * * *` (setiap jam).
+   - Job 2: `GET https://<domain-vercel>/api/cron/cleanup` — schedule `0 3 * * *` (setiap hari pukul 03:00 UTC).
+2. **GitHub Actions (alternatif):** Simpan secret `APP_PUBLIC_URL` dan `CRON_SECRET` di Repository Secrets, lalu jalankan workflow `schedule` yang memanggil `curl -fsS -X POST -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_PUBLIC_URL }}/api/cron/reminders"`.
+
+### Opsi B — Vercel Pro (`vercel.json` Native Crons)
+
+Jika suatu saat beralih ke Vercel Pro, tambahkan blok berikut di [`vercel.json`](../vercel.json) (Vercel otomatis menyertakan header `Authorization: Bearer $CRON_SECRET`):
+
+```json
+{
+  "crons": [
+    { "path": "/api/cron/reminders", "schedule": "0 * * * *" },
+    { "path": "/api/cron/cleanup", "schedule": "0 3 * * *" }
+  ]
+}
+```

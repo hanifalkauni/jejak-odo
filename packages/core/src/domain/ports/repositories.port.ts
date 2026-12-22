@@ -29,6 +29,7 @@ export interface IUserRepository {
   findById(id: string): Promise<UserRecord | null>;
   findByEmail(email: string): Promise<UserRecord | null>;
   findByTelegramChatId(chatId: number): Promise<UserRecord | null>;
+  findAllWithTelegramLinked(): Promise<UserRecord[]>;
   create(user: UserRecord): Promise<UserRecord>;
   update(id: string, patch: Partial<UserRecord>): Promise<UserRecord>;
 }
@@ -170,4 +171,21 @@ export interface ITelegramRepository {
   upsertSession(session: TelegramSessionRecord): Promise<void>;
   deleteSession(chatId: number): Promise<void>;
   deleteSessionByUserId(userId: string): Promise<void>;
+}
+
+export interface CleanupSummary {
+  readonly deletedTokens: number;
+  readonly deletedRefreshTokens: number;
+  readonly deletedSessions: number;
+  readonly deletedUpdates: number;
+  readonly deletedRateLimits: number;
+}
+
+export interface ICleanupRepository {
+  purgeExpired(params: {
+    now: Date;
+    usedTokenCutoff: Date;
+    processedUpdateCutoff: Date;
+    refreshTokenCutoff: Date;
+  }): Promise<CleanupSummary>;
 }

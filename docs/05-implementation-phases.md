@@ -17,7 +17,7 @@ Dokumen ini memecah roadmap produk pada [prd.md](../prd.md) v1.3 menjadi **miles
 | **Phase 1 (MVP)** | `M1.7` | Vercel Deployment, `setWebhook`, Hardening & AC Verification | `M1.5`, `M1.6` | `Done` |
 | **Phase 2** | `M2.1` | Full Spare Parts, Custom Items, `service_sessions` & `/servis` | `M1.7` | `Done` |
 | **Phase 2** | `M2.2` | Reserve-to-Reserve (`ESTIMASI`) & Odometer Reset | `M1.7` | `Done` |
-| **Phase 2** | `M2.3` | HTTP Cron Endpoints (`/api/cron/*`), Snooze & Cleanup Jobs | `M2.1` | `Not Started` |
+| **Phase 2** | `M2.3` | HTTP Cron Endpoints (`/api/cron/*`), Snooze & Cleanup Jobs | `M2.1` | `Done` |
 | **Phase 2** | `M2.4` | Web Analytics (`km/L` Trend, Monthly Expenses & TCO) | `M2.1`, `M2.2` | `Not Started` |
 | **Phase 3** | `M3.1` | Data Portability (Export CSV/PDF & Import CSV/Excel) | `M2.4` | `Not Started` |
 | **Phase 3** | `M3.2` | OCR Struk/Spidometer & Dukungan Penuh `ELECTRIC` ($\text{Wh/km}$) | `M2.4` | `Not Started` |

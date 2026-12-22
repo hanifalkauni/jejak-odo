@@ -485,6 +485,56 @@ export class MaintenanceUseCase {
     };
   }
 
+  async snoozeMaintenanceItem(
+    userId: string,
+    vehicleId: string,
+    itemId: string,
+    days: number,
+  ): Promise<MaintenanceItemView> {
+    const nowUtc = this.deps.clock.now();
+
+    return this.deps.uow.runInTransaction(
+      async (repos) => {
+        const user = await repos.users.findById(userId);
+        if (!user) {
+          throw new AppError(ERROR_CODES.AUTH_UNAUTHORIZED, 401, 'Pengguna tidak ditemukan.');
+        }
+
+        const vehicle = await repos.vehicles.findByIdForUser(vehicleId, userId);
+        if (!vehicle) {
+          throw new AppError(ERROR_CODES.VEHICLE_NOT_FOUND, 404, 'Motor tidak ditemukan.');
+        }
+
+        const existing = await repos.maintenanceItems.findItemById(itemId);
+        if (!existing || existing.vehicleId !== vehicleId) {
+          throw new AppError(ERROR_CODES.RESOURCE_NOT_FOUND, 404, 'Komponen tidak ditemukan.');
+        }
+
+        const snoozedUntil =
+          days > 0 ? new Date(nowUtc.getTime() + days * 86_400_000) : null;
+
+        await repos.maintenanceItems.updateItem(itemId, {
+          snoozedUntil,
+          updatedAt: nowUtc,
+        });
+
+        const allItems = await repos.maintenanceItems.findItemsByVehicle(vehicleId, true);
+        const effectiveCurrentOdo = vehicle.currentOdometer + vehicle.odometerOffset;
+        const todayDate = formatIsoDateInTimezone(nowUtc, user.timezone);
+        const evaluatedList = this.deps.evaluator.evaluateVehicleItems({
+          items: allItems,
+          effectiveCurrentOdo,
+          todayDate,
+          nowUtc,
+        });
+        const match = evaluatedList.find((e) => e.item.id === itemId)!;
+
+        return toMaintenanceItemView(match.item, effectiveCurrentOdo, match.evaluation);
+      },
+      { lockVehicleId: vehicleId },
+    );
+  }
+
   async updateMaintenanceItem(
     userId: string,
     vehicleId: string,

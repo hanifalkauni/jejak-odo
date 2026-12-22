@@ -274,6 +274,19 @@ export class TelegramLinkUseCase {
     });
   }
 
+  async resolveOwnedMaintenanceItemVehicle(
+    userId: string,
+    itemId: string,
+  ): Promise<{ vehicleId: string; vehicleName: string; itemName: string } | null> {
+    return this.deps.uow.runInTransaction(async (repos) => {
+      const item = await repos.maintenanceItems.findItemById(itemId);
+      if (!item) return null;
+      const vehicle = await repos.vehicles.findByIdForUser(item.vehicleId, userId);
+      if (!vehicle) return null;
+      return { vehicleId: vehicle.id, vehicleName: vehicle.name, itemName: item.name };
+    });
+  }
+
   async findLastUndoableLog(userId: string, vehicleId: string): Promise<UndoableLogSummary | null> {
     return this.deps.uow.runInTransaction(async (repos) => {
       const vehicle = await repos.vehicles.findByIdForUser(vehicleId, userId);

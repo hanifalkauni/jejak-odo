@@ -69,6 +69,9 @@ function createAcceptanceEnv() {
       async findByTelegramChatId(chatId) {
         return [...store.users.values()].find((u) => u.telegramChatId === chatId) ?? null;
       },
+      async findAllWithTelegramLinked() {
+        return [...store.users.values()].filter((u) => u.telegramChatId !== null);
+      },
       async create(user) {
         store.users.set(user.id, user);
         return user;

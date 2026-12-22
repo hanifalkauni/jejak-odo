@@ -1,6 +1,8 @@
 import type { Pool } from '@neondatabase/serverless';
 import { sql } from 'drizzle-orm';
 import { AuthUseCase } from '../application/auth/auth.usecase.js';
+import { CleanupUseCase } from '../application/cron/cleanup.usecase.js';
+import { ProactiveReminderUseCase } from '../application/cron/proactive-reminder.usecase.js';
 import { DashboardUseCase } from '../application/dashboard/dashboard.usecase.js';
 import { FuelLogUseCase } from '../application/fuel/fuel-log.usecase.js';
 import { MaintenanceUseCase } from '../application/maintenance/maintenance.usecase.js';
@@ -17,6 +19,7 @@ import { MaintenanceEvaluator } from '../domain/services/maintenance-evaluator.j
 import { OdometerTracker } from '../domain/services/odometer-tracker.js';
 import { VehicleSeeder } from '../domain/services/vehicle-seeder.js';
 import { createDb, createNeonPool, type JejakOdoDb } from '../infrastructure/database/pg/client.js';
+import { PgCleanupRepository } from '../infrastructure/database/pg/repositories/cleanup.repository.js';
 import { PgUnitOfWork } from '../infrastructure/database/pg/unit-of-work.js';
 import { InMemoryDomainEventBus } from '../infrastructure/events/in-memory-event-bus.js';
 import { Argon2idHasher } from '../infrastructure/security/argon2-hasher.js';
@@ -25,6 +28,7 @@ import { PostgresRateLimiter } from '../infrastructure/security/rate-limiter.js'
 import { SystemClock } from '../infrastructure/security/system-clock.js';
 import { UuidV7Generator } from '../infrastructure/security/uuid-v7.generator.js';
 import { TelegramBotService } from '../infrastructure/telegram/bot-service.js';
+import { TelegramNotificationChannel } from '../infrastructure/telegram/telegram-notifier.js';
 import { parseEnv, type AppEnv } from './env.js';
 
 export interface AppContainer {
@@ -44,6 +48,8 @@ export interface AppContainer {
   readonly dashboardUseCase: DashboardUseCase;
   readonly telegramLinkUseCase: TelegramLinkUseCase;
   readonly telegramBotService: TelegramBotService;
+  readonly proactiveReminderUseCase: ProactiveReminderUseCase;
+  readonly cleanupUseCase: CleanupUseCase;
   checkDatabaseHealth(): Promise<boolean>;
 }
 
@@ -143,6 +149,22 @@ export function buildContainer(env: AppEnv = parseEnv()): AppContainer {
     dashboardUseCase,
   });
 
+  const telegramNotifier = new TelegramNotificationChannel(telegramBotService);
+  const cleanupRepo = new PgCleanupRepository(db);
+
+  const proactiveReminderUseCase = new ProactiveReminderUseCase({
+    uow,
+    evaluator,
+    channel: telegramNotifier,
+    idGen,
+    clock,
+  });
+
+  const cleanupUseCase = new CleanupUseCase({
+    cleanupRepo,
+    clock,
+  });
+
   return {
     env,
     pool,
@@ -160,6 +182,8 @@ export function buildContainer(env: AppEnv = parseEnv()): AppContainer {
     dashboardUseCase,
     telegramLinkUseCase,
     telegramBotService,
+    proactiveReminderUseCase,
+    cleanupUseCase,
     async checkDatabaseHealth(): Promise<boolean> {
       await db.execute(sql`SELECT 1`);
       return true;

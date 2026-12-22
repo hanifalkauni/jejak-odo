@@ -1083,6 +1083,37 @@ export class TelegramBotService {
           );
           return;
         }
+        case 'MAINTENANCE_SNOOZE_7': {
+          const owned = await this.deps.telegramLinkUseCase.resolveOwnedMaintenanceItemVehicle(
+            chatContext.user.id,
+            action.itemId,
+          );
+          if (!owned) {
+            await ctx.reply('❌ Komponen perawatan tidak ditemukan atau sudah dihapus.');
+            return;
+          }
+
+          const snoozed = await this.deps.maintenanceUseCase.snoozeMaintenanceItem(
+            chatContext.user.id,
+            owned.vehicleId,
+            action.itemId,
+            7,
+          );
+          const untilText = snoozed.snoozedUntil
+            ? new Intl.DateTimeFormat('id-ID', {
+                timeZone: chatContext.user.timezone,
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              }).format(new Date(snoozed.snoozedUntil))
+            : '7 hari ke depan';
+
+          await ctx.reply(
+            `🔕 Pengingat <b>${escapeHtmlText(owned.itemName)}</b> (${escapeHtmlText(owned.vehicleName)}) ditunda hingga <b>${escapeHtmlText(untilText)}</b>.`,
+            { parse_mode: 'HTML' },
+          );
+          return;
+        }
       }
     } catch (err) {
       await this.replyWithError(ctx, err);
