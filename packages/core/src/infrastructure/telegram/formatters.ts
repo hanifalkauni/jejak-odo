@@ -269,6 +269,21 @@ export function formatFuelSuccessMessage(params: {
     }
     lines.push('');
     lines.push('ℹ️ <i>Ini catatan pertama Anda. Konsumsi km/L akan mulai tampil di pengisian Full berikutnya.</i>');
+  } else if (fuelLog.calculationStatus === 'ESTIMATED') {
+    lines.push(`⛽ <b>BBM Tercatat (ESTIMASI E-to-E) — ${motorLabel}</b>`, '');
+    lines.push(`Odometer: <b>${formatInt(fuelLog.odometer)} km</b>`);
+    lines.push(`Isi: <b>${formatDecimal(fuelLog.liters)} L</b> (Penanda Reserve E)`);
+    if (distanceTraveled !== null) {
+      lines.push(`Jarak tempuh: <b>${formatInt(distanceTraveled)} km</b>`);
+    }
+    if (fuelLog.kmPerLiter !== null) {
+      lines.push(`Konsumsi (Estimasi): <b>${formatDecimal(fuelLog.kmPerLiter)} km/L</b>`);
+    }
+    if (fuelLog.totalCost !== null) {
+      lines.push(`Biaya: <b>${formatCurrency(fuelLog.totalCost, params.currency)}</b>`);
+    }
+    lines.push('');
+    lines.push('ℹ️ <i>Angka ESTIMASI ini dipisahkan dari rata-rata AKTUAL (Full-to-Full).</i>');
   } else {
     lines.push(`⛽ <b>BBM Tercatat (${fuelLog.calculationStatus}) — ${motorLabel}</b>`, '');
     lines.push(`Odometer: <b>${formatInt(fuelLog.odometer)} km</b> • Isi: <b>${formatDecimal(fuelLog.liters)} L</b>`);

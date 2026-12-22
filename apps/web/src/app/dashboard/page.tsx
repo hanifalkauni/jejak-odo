@@ -148,6 +148,14 @@ function DashboardContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
               <p className="mt-1 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
                 30 hari terakhir: {formatKmpl(dashboard.fuelMetrics.actual.last30DaysAvgKmpl)}
               </p>
+              {dashboard.fuelMetrics.estimated.overallAvgKmpl !== null && (
+                <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+                  <Badge tone="orange">Estimasi (E-to-E)</Badge>
+                  <span className="text-xs font-semibold text-orange-700 tabular-nums dark:text-orange-300">
+                    {formatKmpl(dashboard.fuelMetrics.estimated.overallAvgKmpl)}
+                  </span>
+                </div>
+              )}
             </Card>
 
             <Card className="p-4">

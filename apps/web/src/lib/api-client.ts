@@ -2,6 +2,7 @@ import type {
   CreateFuelLogInput,
   CreateMaintenanceItemInput,
   CreateMaintenanceLogInput,
+  CreateOdometerResetInput,
   CreateServiceSessionInput,
   CreateVehicleInput,
   ErrorCode,
@@ -21,10 +22,12 @@ import type {
   FuelLogDto,
   MaintenanceItemDto,
   MaintenanceLogDto,
+  OdometerResetDto,
   PaginatedResult,
   PaginationMeta,
   RecordFuelLogResponse,
   RecordMaintenanceLogResponse,
+  RecordOdometerResetResponse,
   RecordServiceSessionResponse,
   ServiceSessionDto,
   TelegramLinkTokenDto,
@@ -302,6 +305,20 @@ export const vehicleApi = {
   delete(vehicleId: string): Promise<void> {
     return apiRequest<void>(`/vehicles/${vehicleId}`, {
       method: 'DELETE',
+    });
+  },
+
+  listOdometerResets(vehicleId: string): Promise<OdometerResetDto[]> {
+    return apiRequest<OdometerResetDto[]>(`/vehicles/${vehicleId}/odometer-resets`);
+  },
+
+  recordOdometerReset(
+    vehicleId: string,
+    input: CreateOdometerResetInput,
+  ): Promise<RecordOdometerResetResponse> {
+    return apiRequest<RecordOdometerResetResponse>(`/vehicles/${vehicleId}/odometer-resets`, {
+      method: 'POST',
+      body: input,
     });
   },
 };

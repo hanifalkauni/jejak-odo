@@ -30,6 +30,7 @@ import { AuthUseCase } from '../auth/auth.usecase.js';
 import { DashboardUseCase } from '../dashboard/dashboard.usecase.js';
 import { FuelLogUseCase } from '../fuel/fuel-log.usecase.js';
 import { MaintenanceUseCase } from '../maintenance/maintenance.usecase.js';
+import { OdometerResetUseCase } from '../vehicles/odometer-reset.usecase.js';
 import { VehicleUseCase } from '../vehicles/vehicle.usecase.js';
 
 class MutableClock implements IClock {
@@ -42,12 +43,13 @@ class MutableClock implements IClock {
   }
 }
 
-function createFullInMemoryEnv() {
+function createFullInMemoryEnv(options?: { enableReserveStrategy?: boolean }) {
   const store = {
     users: new Map<string, UserRecord>(),
     refreshTokens: new Map<string, RefreshTokenRecord>(),
     linkTokens: new Map<string, TelegramLinkTokenRecord>(),
     vehicles: new Map<string, VehicleRecord>(),
+    odometerResets: new Map<string, OdometerResetRecord>(),
     fuelLogs: new Map<string, FuelLogRecord>(),
     items: new Map<string, MaintenanceItemRecord>(),
     maintLogs: new Map<string, MaintenanceLogRecord>(),
@@ -152,13 +154,26 @@ function createFullInMemoryEnv() {
       },
     },
     odometerResets: {
-      async findAllByVehicle(): Promise<OdometerResetRecord[]> {
-        return [];
+      async findAllByVehicle(vehicleId): Promise<OdometerResetRecord[]> {
+        return [...store.odometerResets.values()]
+          .filter((r) => r.vehicleId === vehicleId)
+          .sort((a, b) => a.resetAt.getTime() - b.resetAt.getTime());
       },
-      async getMaxEffectiveOdometer() {
-        return null;
+      async getMaxEffectiveOdometer(vehicleId) {
+        const resets = [...store.odometerResets.values()]
+          .filter((r) => r.vehicleId === vehicleId)
+          .sort((a, b) => a.resetAt.getTime() - b.resetAt.getTime());
+        if (resets.length === 0) return null;
+        let offset = 0;
+        let maxEff = 0;
+        for (const r of resets) {
+          offset += r.offsetAdded;
+          maxEff = Math.max(maxEff, offset + r.newOdometer);
+        }
+        return maxEff;
       },
       async create(r) {
+        store.odometerResets.set(r.id, r);
         return r;
       },
     },
@@ -336,6 +351,13 @@ function createFullInMemoryEnv() {
   });
 
   const vehicleUseCase = new VehicleUseCase({ uow, seeder, evaluator, idGen, clock });
+  const odometerResetUseCase = new OdometerResetUseCase({
+    uow,
+    eventBus,
+    odometerTracker,
+    idGen,
+    clock,
+  });
   const fuelLogUseCase = new FuelLogUseCase({
     uow,
     eventBus,
@@ -344,6 +366,7 @@ function createFullInMemoryEnv() {
     evaluator,
     idGen,
     clock,
+    enableReserveStrategy: options?.enableReserveStrategy ?? false,
   });
   const maintenanceUseCase = new MaintenanceUseCase({
     uow,
@@ -362,6 +385,7 @@ function createFullInMemoryEnv() {
     eventBus,
     authUseCase,
     vehicleUseCase,
+    odometerResetUseCase,
     fuelLogUseCase,
     maintenanceUseCase,
     dashboardUseCase,
@@ -697,5 +721,132 @@ describe('M1.4 FuelLogUseCase, MaintenanceUseCase & DashboardUseCase', () => {
     await env.maintenanceUseCase.deleteMaintenanceLog(user.id, vehicle.id, oilOnly2.log.id);
     const afterRollback = await env.maintenanceUseCase.listMaintenanceItems(user.id, vehicle.id);
     expect(afterRollback.find((i) => i.id === filterOli.id)?.oilCyclesSinceLast).toBe(1);
+  });
+
+  it('M2.2: Reserve-to-Reserve (ESTIMASI) tidak mencampuri rata-rata AKTUAL di dashboard', async () => {
+    const env = createFullInMemoryEnv({ enableReserveStrategy: true });
+    const { user } = await env.authUseCase.register({
+      name: 'Rider E2E',
+      email: 'm22-reserve@jejakodo.test',
+      password: 'Password123!',
+      timezone: 'Asia/Jakarta',
+    });
+    const { vehicle } = await env.vehicleUseCase.createVehicle(user.id, {
+      name: 'Supra Reserve',
+      brand: 'Honda',
+      model: 'Supra X 125',
+      year: 2022,
+      type: 'BEBEK',
+      coolingType: 'AIR_COOLED',
+      tankCapacity: 4.0,
+      initialOdometer: 10000,
+    });
+
+    const r1 = await env.fuelLogUseCase.recordFuelLog(user.id, vehicle.id, {
+      odometer: 10000,
+      liters: 3.0,
+      isFull: false,
+      isReserveMarker: true,
+      missedPrevious: false,
+      loggedAt: '2026-12-01T08:00:00.000Z',
+      confirmWarnings: false,
+    });
+    expect(r1.fuelLog.calculationStatus).toBe('BASELINE');
+
+    const mid = await env.fuelLogUseCase.recordFuelLog(user.id, vehicle.id, {
+      odometer: 10120,
+      liters: 2.0,
+      isFull: false,
+      isReserveMarker: false,
+      missedPrevious: false,
+      loggedAt: '2026-12-03T08:00:00.000Z',
+      confirmWarnings: false,
+    });
+    expect(mid.fuelLog.calculationStatus).toBe('ACCUMULATING');
+
+    const r2 = await env.fuelLogUseCase.recordFuelLog(user.id, vehicle.id, {
+      odometer: 10250,
+      liters: 3.5,
+      isFull: false,
+      isReserveMarker: true,
+      missedPrevious: false,
+      loggedAt: '2026-12-06T08:00:00.000Z',
+      confirmWarnings: false,
+    });
+    // (10250 - 10000) / (3.0 + 2.0) = 250 / 5.0 = 50 km/L ESTIMATED
+    expect(r2.fuelLog.calculationStatus).toBe('ESTIMATED');
+    expect(r2.fuelLog.kmPerLiter).toBe(50);
+
+    const dash = await env.dashboardUseCase.getDashboard(user.id, vehicle.id);
+    expect(dash.fuelMetrics.estimated.overallAvgKmpl).toBe(50);
+    expect(dash.fuelMetrics.actual.overallAvgKmpl).toBeNull();
+  });
+
+  it('M2.2: Odometer Reset menjaga sisa jarak servis & offset historis log backdated pra-reset', async () => {
+    const env = createFullInMemoryEnv({ enableReserveStrategy: true });
+    const { user } = await env.authUseCase.register({
+      name: 'Rider Reset',
+      email: 'm22-reset@jejakodo.test',
+      password: 'Password123!',
+      timezone: 'Asia/Jakarta',
+    });
+    const { vehicle } = await env.vehicleUseCase.createVehicle(user.id, {
+      name: 'Tiger Reset',
+      brand: 'Honda',
+      model: 'Tiger Revo',
+      year: 2012,
+      type: 'SPORT_MANUAL',
+      coolingType: 'AIR_COOLED',
+      tankCapacity: 13.0,
+      initialOdometer: 42000,
+      initialOilChange: {
+        odometer: 42000,
+        servicedAt: '2026-12-01',
+        oilBaseType: 'MINERAL', // interval 1500 km -> target 43500 km
+      },
+    });
+
+    const resetResult = await env.odometerResetUseCase.recordReset(user.id, vehicle.id, {
+      previousOdometer: 42000,
+      newOdometer: 0,
+      resetAt: '2026-12-10T04:00:00.000Z',
+      notes: 'Ganti spidometer digital',
+    });
+    expect(resetResult.reset.offsetAdded).toBe(42000);
+    expect(resetResult.vehicle.currentOdometer).toBe(0);
+    expect(resetResult.vehicle.odometerOffset).toBe(42000);
+    expect(resetResult.vehicle.effectiveCurrentOdo).toBe(42000);
+
+    // Sisa jarak Oli Mesin harus tetap 1500 km
+    const itemsAfterReset = await env.maintenanceUseCase.listMaintenanceItems(user.id, vehicle.id);
+    const oilAfterReset = itemsAfterReset.find((i) => i.category === 'OIL')!;
+    expect(oilAfterReset.kmRemaining).toBe(1500);
+
+    // Log BBM pasca-reset pada spido baru 150 km -> effectiveOdometer = 42150 km
+    const postResetFuel = await env.fuelLogUseCase.recordFuelLog(user.id, vehicle.id, {
+      odometer: 150,
+      liters: 4.0,
+      isFull: true,
+      isReserveMarker: false,
+      missedPrevious: false,
+      loggedAt: '2026-12-12T08:00:00.000Z',
+      confirmWarnings: false,
+    });
+    expect(postResetFuel.fuelLog.effectiveOdometer).toBe(42150);
+
+    const itemsAfterRide = await env.maintenanceUseCase.listMaintenanceItems(user.id, vehicle.id);
+    expect(itemsAfterRide.find((i) => i.category === 'OIL')?.kmRemaining).toBe(1350);
+
+    // Log backdated pra-reset (5 Des < 10 Des) pada spido lama 41800 km -> effectiveOdometer tetap 41800 km
+    const preResetFuel = await env.fuelLogUseCase.recordFuelLog(user.id, vehicle.id, {
+      odometer: 41800,
+      liters: 3.0,
+      isFull: true,
+      isReserveMarker: false,
+      missedPrevious: false,
+      loggedAt: '2026-12-05T08:00:00.000Z',
+      confirmWarnings: false,
+    });
+    expect(preResetFuel.fuelLog.effectiveOdometer).toBe(41800);
   });
 });

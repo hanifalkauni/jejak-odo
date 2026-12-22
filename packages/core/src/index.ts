@@ -4,6 +4,7 @@ export * from './bootstrap/container.js';
 export * from './application/auth/auth.usecase.js';
 export * from './application/profile/profile.usecase.js';
 export * from './application/vehicles/vehicle.usecase.js';
+export * from './application/vehicles/odometer-reset.usecase.js';
 export * from './application/fuel/fuel-log.usecase.js';
 export * from './application/maintenance/maintenance.usecase.js';
 export * from './application/dashboard/dashboard.usecase.js';

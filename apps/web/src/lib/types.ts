@@ -88,6 +88,27 @@ export interface CreateVehicleResponse {
   readonly seededItemsCount: number;
 }
 
+export interface OdometerResetDto {
+  readonly id: string;
+  readonly vehicleId: string;
+  readonly previousOdometer: number;
+  readonly newOdometer: number;
+  readonly offsetAdded: number;
+  readonly resetAt: string;
+  readonly notes: string | null;
+  readonly createdAt: string;
+}
+
+export interface RecordOdometerResetResponse {
+  readonly reset: OdometerResetDto;
+  readonly vehicle: {
+    readonly id: string;
+    readonly currentOdometer: number;
+    readonly odometerOffset: number;
+    readonly effectiveCurrentOdo: number;
+  };
+}
+
 export interface FuelLogDto {
   readonly id: string;
   readonly vehicleId: string;

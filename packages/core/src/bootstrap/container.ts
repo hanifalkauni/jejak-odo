@@ -6,6 +6,7 @@ import { FuelLogUseCase } from '../application/fuel/fuel-log.usecase.js';
 import { MaintenanceUseCase } from '../application/maintenance/maintenance.usecase.js';
 import { ProfileUseCase } from '../application/profile/profile.usecase.js';
 import { TelegramLinkUseCase } from '../application/telegram/telegram-link.usecase.js';
+import { OdometerResetUseCase } from '../application/vehicles/odometer-reset.usecase.js';
 import { VehicleUseCase } from '../application/vehicles/vehicle.usecase.js';
 import type { IDomainEventBus } from '../domain/events/domain-events.js';
 import type { IRateLimiter } from '../domain/ports/rate-limiter.port.js';
@@ -37,6 +38,7 @@ export interface AppContainer {
   readonly authUseCase: AuthUseCase;
   readonly profileUseCase: ProfileUseCase;
   readonly vehicleUseCase: VehicleUseCase;
+  readonly odometerResetUseCase: OdometerResetUseCase;
   readonly fuelLogUseCase: FuelLogUseCase;
   readonly maintenanceUseCase: MaintenanceUseCase;
   readonly dashboardUseCase: DashboardUseCase;
@@ -90,6 +92,14 @@ export function buildContainer(env: AppEnv = parseEnv()): AppContainer {
     clock,
   });
 
+  const odometerResetUseCase = new OdometerResetUseCase({
+    uow,
+    eventBus,
+    odometerTracker,
+    idGen,
+    clock,
+  });
+
   const fuelLogUseCase = new FuelLogUseCase({
     uow,
     eventBus,
@@ -98,7 +108,7 @@ export function buildContainer(env: AppEnv = parseEnv()): AppContainer {
     evaluator,
     idGen,
     clock,
-    enableReserveStrategy: false,
+    enableReserveStrategy: true,
   });
 
   const maintenanceUseCase = new MaintenanceUseCase({
@@ -144,6 +154,7 @@ export function buildContainer(env: AppEnv = parseEnv()): AppContainer {
     authUseCase,
     profileUseCase,
     vehicleUseCase,
+    odometerResetUseCase,
     fuelLogUseCase,
     maintenanceUseCase,
     dashboardUseCase,

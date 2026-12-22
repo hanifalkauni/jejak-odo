@@ -1,9 +1,10 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ArchiveRestore, Bike, CheckCircle2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, Bike, CheckCircle2, Gauge, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
+import { OdometerResetModal } from '@/components/modals/odometer-reset-modal';
 import { VehicleFormModal } from '@/components/modals/vehicle-form-modal';
 import { useAuth } from '@/components/providers/app-providers';
 import {
@@ -31,6 +32,7 @@ function GarageContent() {
   const [includeArchived, setIncludeArchived] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<VehicleDto | null>(null);
+  const [resetVehicle, setResetVehicle] = useState<VehicleDto | null>(null);
   const [deletingVehicle, setDeletingVehicle] = useState<VehicleDto | null>(null);
   const [flashMessage, setFlashMessage] = useState<string | null>(null);
 
@@ -179,6 +181,11 @@ function GarageContent() {
                       <dd className="font-semibold text-slate-900 tabular-nums dark:text-slate-100">
                         {formatKm(v.currentOdometer)}
                       </dd>
+                      {v.odometerOffset > 0 && (
+                        <dd className="text-[11px] font-medium text-emerald-700 tabular-nums dark:text-emerald-400">
+                          Total efektif: {formatKm(v.effectiveCurrentOdo)}
+                        </dd>
+                      )}
                     </div>
                     <div>
                       <dt className="text-slate-500 dark:text-slate-400">Tangki</dt>
@@ -224,6 +231,12 @@ function GarageContent() {
                     <Pencil className="h-3.5 w-3.5" />
                     <span>Edit</span>
                   </Button>
+                  {!v.isArchived && (
+                    <Button size="sm" variant="outline" onClick={() => setResetVehicle(v)}>
+                      <Gauge className="h-3.5 w-3.5" />
+                      <span>Ganti Spido</span>
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="outline"
@@ -263,6 +276,19 @@ function GarageContent() {
           setFlashMessage(`Motor "${v.name}" berhasil ditambahkan ke garasi.`);
         }}
       />
+
+      {resetVehicle && (
+        <OdometerResetModal
+          open={Boolean(resetVehicle)}
+          onClose={() => setResetVehicle(null)}
+          vehicle={resetVehicle}
+          onSuccess={(res) => {
+            setFlashMessage(
+              `Penggantian spidometer tercatat. Odo layar: ${formatKm(res.vehicle.currentOdometer)} • Total efektif: ${formatKm(res.vehicle.effectiveCurrentOdo)}.`,
+            );
+          }}
+        />
+      )}
 
       <Modal
         open={Boolean(deletingVehicle)}
