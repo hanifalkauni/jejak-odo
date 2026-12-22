@@ -50,6 +50,8 @@ function DashboardContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['dashboard', activeVehicle.id] }),
         queryClient.invalidateQueries({ queryKey: ['fuel-logs', activeVehicle.id] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-fuel-trend'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-expenses'] }),
       ]);
     },
   });

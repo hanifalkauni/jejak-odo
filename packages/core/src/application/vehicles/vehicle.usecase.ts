@@ -47,17 +47,24 @@ export interface VehicleUseCaseDeps {
   readonly clock: IClock;
 }
 
+const isoDateFormatterCache = new Map<string, Intl.DateTimeFormat | null>();
+
 export function formatIsoDateInTimezone(date: Date, timezone: string): string {
-  try {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(date);
-  } catch {
-    return date.toISOString().slice(0, 10);
+  let formatter = isoDateFormatterCache.get(timezone);
+  if (formatter === undefined) {
+    try {
+      formatter = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      });
+    } catch {
+      formatter = null;
+    }
+    isoDateFormatterCache.set(timezone, formatter);
   }
+  return formatter ? formatter.format(date) : date.toISOString().slice(0, 10);
 }
 
 function toVehicleView(

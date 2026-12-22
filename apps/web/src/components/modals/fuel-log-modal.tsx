@@ -142,6 +142,8 @@ export function FuelLogModal({
         queryClient.invalidateQueries({ queryKey: ['fuel-logs'] }),
         queryClient.invalidateQueries({ queryKey: ['vehicles'] }),
         queryClient.invalidateQueries({ queryKey: ['maintenance-items'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-fuel-trend'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-expenses'] }),
       ]);
       onSuccess?.(result);
       onClose();

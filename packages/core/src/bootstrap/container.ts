@@ -1,5 +1,6 @@
 import type { Pool } from '@neondatabase/serverless';
 import { sql } from 'drizzle-orm';
+import { AnalyticsUseCase } from '../application/analytics/analytics.usecase.js';
 import { AuthUseCase } from '../application/auth/auth.usecase.js';
 import { CleanupUseCase } from '../application/cron/cleanup.usecase.js';
 import { ProactiveReminderUseCase } from '../application/cron/proactive-reminder.usecase.js';
@@ -46,6 +47,7 @@ export interface AppContainer {
   readonly fuelLogUseCase: FuelLogUseCase;
   readonly maintenanceUseCase: MaintenanceUseCase;
   readonly dashboardUseCase: DashboardUseCase;
+  readonly analyticsUseCase: AnalyticsUseCase;
   readonly telegramLinkUseCase: TelegramLinkUseCase;
   readonly telegramBotService: TelegramBotService;
   readonly proactiveReminderUseCase: ProactiveReminderUseCase;
@@ -133,6 +135,11 @@ export function buildContainer(env: AppEnv = parseEnv()): AppContainer {
     clock,
   });
 
+  const analyticsUseCase = new AnalyticsUseCase({
+    uow,
+    clock,
+  });
+
   const telegramLinkUseCase = new TelegramLinkUseCase({
     uow,
     crypto,
@@ -180,6 +187,7 @@ export function buildContainer(env: AppEnv = parseEnv()): AppContainer {
     fuelLogUseCase,
     maintenanceUseCase,
     dashboardUseCase,
+    analyticsUseCase,
     telegramLinkUseCase,
     telegramBotService,
     proactiveReminderUseCase,

@@ -70,6 +70,9 @@ function FuelLogsContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
         queryClient.invalidateQueries({ queryKey: ['fuel-logs'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['vehicles'] }),
+        queryClient.invalidateQueries({ queryKey: ['maintenance-items'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-fuel-trend'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-expenses'] }),
       ]);
     },
   });
@@ -83,6 +86,8 @@ function FuelLogsContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['fuel-logs'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-fuel-trend'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-expenses'] }),
       ]);
     },
   });

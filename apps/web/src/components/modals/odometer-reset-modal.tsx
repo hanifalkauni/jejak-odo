@@ -80,6 +80,8 @@ export function OdometerResetModal({
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['maintenance-items'] }),
         queryClient.invalidateQueries({ queryKey: ['odometer-resets'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-fuel-trend'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-expenses'] }),
       ]);
       onSuccess?.(res);
       onClose();

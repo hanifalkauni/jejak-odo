@@ -95,6 +95,7 @@ export function OilChangeModal({
         queryClient.invalidateQueries({ queryKey: ['maintenance-items'] }),
         queryClient.invalidateQueries({ queryKey: ['maintenance-logs'] }),
         queryClient.invalidateQueries({ queryKey: ['vehicles'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-expenses'] }),
       ]);
       onSuccess?.(result);
       onClose();

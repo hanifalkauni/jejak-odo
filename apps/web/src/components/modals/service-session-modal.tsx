@@ -122,6 +122,7 @@ export function ServiceSessionModal({
         queryClient.invalidateQueries({ queryKey: ['service-sessions'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['vehicles'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-expenses'] }),
       ]);
       onSuccess?.(res);
       onClose();

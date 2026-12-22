@@ -7,6 +7,7 @@ import type {
   CreateVehicleInput,
   ErrorCode,
   FuelCalculationStatus,
+  FuelTrendRange,
   LoginInput,
   RegisterInput,
   UpdateFuelLogInput,
@@ -19,7 +20,9 @@ import type {
   AuthSessionResponse,
   CreateVehicleResponse,
   DashboardDto,
+  ExpensesAnalyticsDto,
   FuelLogDto,
+  FuelTrendDto,
   MaintenanceItemDto,
   MaintenanceLogDto,
   OdometerResetDto,
@@ -481,5 +484,19 @@ export const maintenanceApi = {
 export const dashboardApi = {
   get(vehicleId: string): Promise<DashboardDto> {
     return apiRequest<DashboardDto>(`/vehicles/${vehicleId}/dashboard`);
+  },
+};
+
+export const analyticsApi = {
+  getFuelTrend(vehicleId: string, range: FuelTrendRange = '90d'): Promise<FuelTrendDto> {
+    return apiRequest<FuelTrendDto>(
+      `/vehicles/${vehicleId}/analytics/fuel-trend?range=${encodeURIComponent(range)}`,
+    );
+  },
+
+  getExpenses(vehicleId: string, months = 6): Promise<ExpensesAnalyticsDto> {
+    return apiRequest<ExpensesAnalyticsDto>(
+      `/vehicles/${vehicleId}/analytics/expenses?months=${months}`,
+    );
   },
 };

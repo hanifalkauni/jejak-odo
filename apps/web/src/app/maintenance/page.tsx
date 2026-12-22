@@ -111,6 +111,7 @@ function MaintenanceContent({ activeVehicle }: { activeVehicle: VehicleDto }) {
         queryClient.invalidateQueries({ queryKey: ['service-sessions'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['vehicles'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-expenses'] }),
       ]);
     },
   });

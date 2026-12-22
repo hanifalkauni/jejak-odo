@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  BarChart3,
   Bike,
   Fuel,
   Gauge,
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard', shortLabel: 'Ringkas', icon: Gauge },
   { href: '/fuel-logs', label: 'Riwayat BBM', shortLabel: 'BBM', icon: Fuel },
   { href: '/maintenance', label: 'Oli & Servis', shortLabel: 'Servis', icon: Wrench },
+  { href: '/analytics', label: 'Analitik & TCO', shortLabel: 'Analitik', icon: BarChart3 },
   { href: '/garage', label: 'Garasi Motor', shortLabel: 'Garasi', icon: Bike },
   { href: '/settings', label: 'Pengaturan', shortLabel: 'Atur', icon: Settings },
 ] as const;
@@ -66,6 +68,8 @@ export function AppShell({
         queryClient.invalidateQueries({ queryKey: ['fuel-logs'] }),
         queryClient.invalidateQueries({ queryKey: ['maintenance-items'] }),
         queryClient.invalidateQueries({ queryKey: ['maintenance-logs'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-fuel-trend'] }),
+        queryClient.invalidateQueries({ queryKey: ['analytics-expenses'] }),
       ]);
     },
   });
@@ -245,7 +249,7 @@ export function AppShell({
       </div>
 
       {/* Bottom Tab Nav Mobile */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/95 backdrop-blur-xs md:hidden dark:border-slate-800 dark:bg-slate-900/95">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-slate-200 bg-white/95 backdrop-blur-xs md:hidden dark:border-slate-800 dark:bg-slate-900/95">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;

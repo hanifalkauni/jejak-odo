@@ -275,3 +275,51 @@ export interface ApiErrorPayloadDto {
   readonly message: string;
   readonly details?: Record<string, unknown>;
 }
+
+export interface FuelTrendPointDto {
+  readonly logId: string;
+  readonly loggedAt: string;
+  readonly dateLabel: string;
+  readonly odometer: number;
+  readonly effectiveOdometer: number;
+  readonly liters: number;
+  readonly kmPerLiter: number;
+  readonly costPerKm: number | null;
+  readonly status: 'CALCULATED' | 'ESTIMATED';
+}
+
+export interface FuelTrendDto {
+  readonly range: '30d' | '90d' | '1y' | 'all';
+  readonly points: FuelTrendPointDto[];
+  readonly summary: {
+    readonly actualAvgKmpl: number | null;
+    readonly actualMinKmpl: number | null;
+    readonly actualMaxKmpl: number | null;
+    readonly actualCount: number;
+    readonly avgCostPerKm: number | null;
+    readonly estimatedAvgKmpl: number | null;
+    readonly estimatedCount: number;
+  };
+}
+
+export interface MonthlyExpenseBucketDto {
+  readonly month: string;
+  readonly fuelCost: number;
+  readonly fuelLiters: number;
+  readonly maintenanceCost: number;
+  readonly totalCost: number;
+}
+
+export interface ExpensesAnalyticsDto {
+  readonly months: number;
+  readonly monthly: MonthlyExpenseBucketDto[];
+  readonly tcoTotal: number;
+  readonly tco: {
+    readonly fuelCost: number;
+    readonly maintenanceCost: number;
+    readonly totalCost: number;
+    readonly totalLiters: number;
+    readonly totalTrackedDistanceKm: number;
+    readonly costPerKm: number | null;
+  };
+}
