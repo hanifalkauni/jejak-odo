@@ -287,6 +287,9 @@ function createAcceptanceEnv() {
         const list = [...store.maintLogs.values()].filter((l) => l.vehicleId === vehicleId);
         return list.length > 0 ? Math.max(...list.map((l) => l.effectiveOdometer)) : null;
       },
+      async findSessionsByVehicle() {
+        return [];
+      },
       async createSession(s: ServiceSessionRecord) {
         return s;
       },

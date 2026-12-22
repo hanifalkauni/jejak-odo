@@ -132,6 +132,7 @@ export interface IMaintenanceRepository {
   ): Promise<{ items: MaintenanceLogRecord[]; total: number }>;
   findLatestLogByItem(itemId: string): Promise<MaintenanceLogRecord | null>;
   getMaxEffectiveOdometer(vehicleId: string): Promise<number | null>;
+  findSessionsByVehicle(vehicleId: string): Promise<ServiceSessionRecord[]>;
   createSession(session: ServiceSessionRecord): Promise<ServiceSessionRecord>;
   createLog(log: MaintenanceLogRecord): Promise<MaintenanceLogRecord>;
   updateLog(id: string, patch: Partial<MaintenanceLogRecord>): Promise<MaintenanceLogRecord>;

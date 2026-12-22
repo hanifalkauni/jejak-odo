@@ -29,6 +29,8 @@ import {
   formatOilLabel,
   formatOilLoggedMessage,
   formatOilTypeKeyboard,
+  formatServisPickerMessage,
+  formatServisSessionLoggedMessage,
   formatStatusMessage,
   formatTankCapacityWarning,
   formatUndoConfirmPrompt,
@@ -65,6 +67,13 @@ interface OliSessionPayload {
   itemName: string;
   odometer?: number;
   oilBaseType?: OilBaseType;
+}
+
+interface ServisSessionPayload {
+  vehicleId: string;
+  selectedItemIds: string[];
+  odometer?: number;
+  workshopName?: string | null;
 }
 
 function isSkipText(raw: string): boolean {
@@ -169,6 +178,7 @@ export class TelegramBotService {
     bot.command('motor', (ctx) => this.onMotor(ctx));
     bot.command('bensin', (ctx) => this.onBensin(ctx));
     bot.command('oli', (ctx) => this.onOli(ctx));
+    bot.command('servis', (ctx) => this.onServis(ctx));
     bot.command('status', (ctx) => this.onStatus(ctx));
     bot.command('undo', (ctx) => this.onUndo(ctx));
 
@@ -419,6 +429,44 @@ export class TelegramBotService {
     );
   }
 
+  private async onServis(ctx: Context): Promise<void> {
+    const contextWithVehicle = await this.requireActiveVehicle(ctx);
+    if (!contextWithVehicle) return;
+
+    const { chatContext, vehicle } = contextWithVehicle;
+    const items = await this.deps.maintenanceUseCase.listMaintenanceItems(
+      chatContext.user.id,
+      vehicle.id,
+      false,
+    );
+
+    if (items.length === 0) {
+      await ctx.reply(
+        `Belum ada komponen perawatan aktif pada motor <b>${escapeHtmlText(vehicle.name)}</b>.`,
+        { parse_mode: 'HTML' },
+      );
+      return;
+    }
+
+    await this.deps.telegramLinkUseCase.saveSession(
+      ctx.chat!.id,
+      chatContext.user.id,
+      'SERVIS',
+      'SELECT_ITEMS',
+      {
+        vehicleId: vehicle.id,
+        selectedItemIds: [],
+      } satisfies ServisSessionPayload,
+    );
+
+    const picker = formatServisPickerMessage({
+      vehicleName: vehicle.name,
+      items,
+      selectedIds: [],
+    });
+    await ctx.reply(picker.text, { parse_mode: 'HTML', reply_markup: picker.keyboard });
+  }
+
   private async onStatus(ctx: Context): Promise<void> {
     const contextWithVehicle = await this.requireActiveVehicle(ctx);
     if (!contextWithVehicle) return;
@@ -502,6 +550,10 @@ export class TelegramBotService {
     }
     if (session.flowType === 'OLI') {
       await this.handleOliSessionText(ctx, chatContext, session.step, session.payloadJson, text);
+      return;
+    }
+    if (session.flowType === 'SERVIS') {
+      await this.handleServisSessionText(ctx, chatContext, session.step, session.payloadJson, text);
       return;
     }
   }
@@ -941,9 +993,200 @@ export class TelegramBotService {
           );
           return;
         }
+        case 'SERVIS_CANCEL': {
+          await this.deps.telegramLinkUseCase.clearSession(chatId);
+          await safeEditHtml(ctx, '❌ Pencatatan nota servis dibatalkan.');
+          return;
+        }
+        case 'SERVIS_TOGGLE_ITEM': {
+          const lookup = await this.deps.telegramLinkUseCase.getValidSession(chatId);
+          if (
+            lookup.status !== 'VALID' ||
+            lookup.session.flowType !== 'SERVIS' ||
+            lookup.session.step !== 'SELECT_ITEMS'
+          ) {
+            await safeEditHtml(
+              ctx,
+              '⌛ Sesi /servis sudah kedaluwarsa. Silakan ulangi perintah /servis.',
+            );
+            return;
+          }
+
+          const payload = lookup.session.payloadJson as unknown as ServisSessionPayload;
+          const current = new Set(payload.selectedItemIds ?? []);
+          if (current.has(action.itemId)) {
+            current.delete(action.itemId);
+          } else {
+            current.add(action.itemId);
+          }
+          const nextSelected = [...current];
+
+          const [vehicle, items] = await Promise.all([
+            this.deps.vehicleUseCase.getVehicle(chatContext.user.id, payload.vehicleId),
+            this.deps.maintenanceUseCase.listMaintenanceItems(
+              chatContext.user.id,
+              payload.vehicleId,
+              false,
+            ),
+          ]);
+
+          await this.deps.telegramLinkUseCase.saveSession(
+            chatId,
+            chatContext.user.id,
+            'SERVIS',
+            'SELECT_ITEMS',
+            { ...payload, selectedItemIds: nextSelected },
+          );
+
+          const picker = formatServisPickerMessage({
+            vehicleName: vehicle.name,
+            items,
+            selectedIds: nextSelected,
+          });
+          await safeEditHtml(ctx, picker.text, picker.keyboard);
+          return;
+        }
+        case 'SERVIS_NEXT': {
+          const lookup = await this.deps.telegramLinkUseCase.getValidSession(chatId);
+          if (
+            lookup.status !== 'VALID' ||
+            lookup.session.flowType !== 'SERVIS' ||
+            lookup.session.step !== 'SELECT_ITEMS'
+          ) {
+            await safeEditHtml(
+              ctx,
+              '⌛ Sesi /servis sudah kedaluwarsa. Silakan ulangi perintah /servis.',
+            );
+            return;
+          }
+
+          const payload = lookup.session.payloadJson as unknown as ServisSessionPayload;
+          if (!payload.selectedItemIds || payload.selectedItemIds.length === 0) {
+            await ctx.reply('Pilih minimal 1 komponen terlebih dahulu sebelum menekan Lanjut.');
+            return;
+          }
+
+          const vehicle = await this.deps.vehicleUseCase.getVehicle(
+            chatContext.user.id,
+            payload.vehicleId,
+          );
+          await this.deps.telegramLinkUseCase.saveSession(
+            chatId,
+            chatContext.user.id,
+            'SERVIS',
+            'WAIT_ODOMETER',
+            payload as unknown as Record<string, unknown>,
+          );
+          await safeEditHtml(
+            ctx,
+            `🛠️ <b>${payload.selectedItemIds.length} komponen dipilih — ${escapeHtmlText(vehicle.name)}</b>\nOdometer terakhir: <b>${formatInt(vehicle.currentOdometer)} km</b>\n\nMasukkan angka <b>odometer</b> saat servis (ketik /cancel untuk batal):`,
+          );
+          return;
+        }
       }
     } catch (err) {
       await this.replyWithError(ctx, err);
+    }
+  }
+
+  private async handleServisSessionText(
+    ctx: Context,
+    chatContext: TelegramChatContext,
+    step: string,
+    rawPayload: Record<string, unknown>,
+    text: string,
+  ): Promise<void> {
+    const chatId = ctx.chat!.id;
+    const payload = rawPayload as unknown as ServisSessionPayload;
+
+    if (step === 'WAIT_ODOMETER') {
+      const odometer = parseOdometerToken(text);
+      if (odometer === null) {
+        await ctx.reply(
+          'Angka odometer tidak valid. Masukkan angka bulat seperti <code>25450</code>:',
+          { parse_mode: 'HTML' },
+        );
+        return;
+      }
+
+      await this.deps.telegramLinkUseCase.saveSession(
+        chatId,
+        chatContext.user.id,
+        'SERVIS',
+        'WAIT_WORKSHOP',
+        { ...payload, odometer },
+      );
+      await ctx.reply(
+        `Odometer: <b>${formatInt(odometer)} km</b>.\n\nMasukkan <b>nama bengkel</b> (atau ketik <code>skip</code>):`,
+        { parse_mode: 'HTML' },
+      );
+      return;
+    }
+
+    if (step === 'WAIT_WORKSHOP') {
+      const workshopName = isSkipText(text) ? null : text.trim().slice(0, 100);
+      await this.deps.telegramLinkUseCase.saveSession(
+        chatId,
+        chatContext.user.id,
+        'SERVIS',
+        'WAIT_TOTAL_COST',
+        { ...payload, workshopName },
+      );
+      await ctx.reply(
+        'Masukkan <b>total biaya servis</b> (contoh: <code>150k</code> / <code>150000</code>), atau ketik <code>skip</code>:',
+        { parse_mode: 'HTML' },
+      );
+      return;
+    }
+
+    if (step === 'WAIT_TOTAL_COST') {
+      let laborCost = 0;
+      if (!isSkipText(text)) {
+        const parsedCost = parsePriceToken(text);
+        if (parsedCost === null) {
+          await ctx.reply(
+            'Nominal biaya tidak valid. Contoh: <code>150000</code>, <code>150k</code>, atau ketik <code>skip</code>:',
+            { parse_mode: 'HTML' },
+          );
+          return;
+        }
+        laborCost = parsedCost;
+      }
+
+      try {
+        const vehicle = await this.deps.vehicleUseCase.getVehicle(
+          chatContext.user.id,
+          payload.vehicleId,
+        );
+        const recorded = await this.deps.maintenanceUseCase.recordServiceSession(
+          chatContext.user.id,
+          payload.vehicleId,
+          {
+            odometer: payload.odometer!,
+            workshopName: payload.workshopName ?? null,
+            laborCost,
+            items: payload.selectedItemIds.map((maintenanceItemId) => ({
+              maintenanceItemId,
+              cost: null,
+              updateIntervalToPreset: true,
+            })),
+          },
+          'TELEGRAM',
+        );
+
+        await this.deps.telegramLinkUseCase.clearSession(chatId);
+        await ctx.reply(
+          formatServisSessionLoggedMessage({
+            vehicleName: vehicle.name,
+            session: recorded.session,
+            currency: chatContext.user.currency,
+          }),
+          { parse_mode: 'HTML' },
+        );
+      } catch (err) {
+        await this.deps.telegramLinkUseCase.clearSession(chatId);
+        await this.replyWithError(ctx, err);
+      }
     }
   }
 

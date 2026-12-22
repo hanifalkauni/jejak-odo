@@ -1,7 +1,9 @@
 import {
   AppError,
   ERROR_CODES,
+  type CreateMaintenanceItemInput,
   type CreateMaintenanceLogInput,
+  type CreateServiceSessionInput,
   type HealthStatus,
   type LogSource,
   type UpdateMaintenanceItemInput,
@@ -10,6 +12,7 @@ import {
 import type {
   MaintenanceItemRecord,
   MaintenanceLogRecord,
+  ServiceSessionRecord,
 } from '../../domain/entities/maintenance.entity.js';
 import type { IDomainEventBus } from '../../domain/events/domain-events.js';
 import type { IClock, IIdGenerator } from '../../domain/ports/security.port.js';
@@ -65,6 +68,35 @@ export interface MaintenanceLogView {
   readonly servicedAt: string;
   readonly createdAt: string;
   readonly updatedAt: string;
+}
+
+export interface ServiceSessionLogSummaryView {
+  readonly id: string;
+  readonly maintenanceItemId: string;
+  readonly itemName: string;
+  readonly cost: number | null;
+  readonly oilBaseType: MaintenanceLogRecord['oilBaseType'];
+  readonly brandOrSpec: string | null;
+}
+
+export interface ServiceSessionView {
+  readonly id: string;
+  readonly vehicleId: string;
+  readonly odometer: number;
+  readonly effectiveOdometer: number;
+  readonly workshopName: string | null;
+  readonly laborCost: number;
+  readonly totalCost: number | null;
+  readonly notes: string | null;
+  readonly servicedAt: string;
+  readonly createdAt: string;
+  readonly logs: ServiceSessionLogSummaryView[];
+}
+
+export interface RecordServiceSessionResult {
+  readonly session: ServiceSessionView;
+  readonly logs: MaintenanceLogView[];
+  readonly items: MaintenanceItemView[];
 }
 
 export interface MaintenanceUseCaseDeps {
@@ -172,6 +204,285 @@ export class MaintenanceUseCase {
         toMaintenanceItemView(item, effectiveCurrentOdo, evaluation),
       );
     });
+  }
+
+  async createMaintenanceItem(
+    userId: string,
+    vehicleId: string,
+    input: CreateMaintenanceItemInput,
+  ): Promise<MaintenanceItemView> {
+    const nowUtc = this.deps.clock.now();
+
+    return this.deps.uow.runInTransaction(
+      async (repos) => {
+        const user = await repos.users.findById(userId);
+        if (!user) {
+          throw new AppError(ERROR_CODES.AUTH_UNAUTHORIZED, 401, 'Pengguna tidak ditemukan.');
+        }
+
+        const vehicle = await repos.vehicles.findByIdForUser(vehicleId, userId);
+        if (!vehicle) {
+          throw new AppError(ERROR_CODES.VEHICLE_NOT_FOUND, 404, 'Motor tidak ditemukan.');
+        }
+
+        const newItem: MaintenanceItemRecord = {
+          id: this.deps.idGen.generateUuidV7(),
+          vehicleId,
+          name: input.name,
+          category: input.category,
+          actionType: input.actionType,
+          currentOilBaseType: null,
+          intervalKm: input.intervalKm ?? null,
+          intervalMonths: input.intervalMonths ?? null,
+          intervalOilCycles: input.intervalOilCycles ?? null,
+          oilCyclesSinceLast: 0,
+          isCustomIntervalLocked: false,
+          warningKmOverride: input.warningKmOverride ?? null,
+          warningDaysOverride: input.warningDaysOverride ?? null,
+          lastServiceOdo: null,
+          lastServiceDate: null,
+          nextDueOdo: null,
+          nextDueDate: null,
+          lastNotifiedStatus: null,
+          lastNotifiedAt: null,
+          isCustom: true,
+          isActive: true,
+          snoozedUntil: null,
+          createdAt: nowUtc,
+          updatedAt: nowUtc,
+        };
+
+        await repos.maintenanceItems.createItems([newItem]);
+
+        const allItems = await repos.maintenanceItems.findItemsByVehicle(vehicleId, true);
+        const effectiveCurrentOdo = vehicle.currentOdometer + vehicle.odometerOffset;
+        const todayDate = formatIsoDateInTimezone(nowUtc, user.timezone);
+        const evaluatedList = this.deps.evaluator.evaluateVehicleItems({
+          items: allItems,
+          effectiveCurrentOdo,
+          todayDate,
+          nowUtc,
+        });
+        const match = evaluatedList.find((e) => e.item.id === newItem.id)!;
+
+        return toMaintenanceItemView(newItem, effectiveCurrentOdo, match.evaluation);
+      },
+      { lockVehicleId: vehicleId },
+    );
+  }
+
+  async listServiceSessions(userId: string, vehicleId: string): Promise<ServiceSessionView[]> {
+    return this.deps.uow.runInTransaction(async (repos) => {
+      const vehicle = await repos.vehicles.findByIdForUser(vehicleId, userId);
+      if (!vehicle) {
+        throw new AppError(ERROR_CODES.VEHICLE_NOT_FOUND, 404, 'Motor tidak ditemukan.');
+      }
+
+      const [sessions, logs, items] = await Promise.all([
+        repos.maintenanceItems.findSessionsByVehicle(vehicleId),
+        repos.maintenanceItems.findLogsByVehicle(vehicleId),
+        repos.maintenanceItems.findItemsByVehicle(vehicleId, true),
+      ]);
+
+      const itemNameMap = new Map(items.map((i) => [i.id, i.name]));
+
+      return sessions.map((session) => ({
+        id: session.id,
+        vehicleId: session.vehicleId,
+        odometer: session.odometer,
+        effectiveOdometer: session.effectiveOdometer,
+        workshopName: session.workshopName,
+        laborCost: session.laborCost,
+        totalCost: session.totalCost,
+        notes: session.notes,
+        servicedAt: session.servicedAt.toISOString(),
+        createdAt: session.createdAt.toISOString(),
+        logs: logs
+          .filter((l) => l.serviceSessionId === session.id)
+          .map((l) => ({
+            id: l.id,
+            maintenanceItemId: l.maintenanceItemId,
+            itemName: itemNameMap.get(l.maintenanceItemId) ?? 'Komponen',
+            cost: l.cost,
+            oilBaseType: l.oilBaseType,
+            brandOrSpec: l.brandOrSpec,
+          })),
+      }));
+    });
+  }
+
+  async recordServiceSession(
+    userId: string,
+    vehicleId: string,
+    input: CreateServiceSessionInput,
+    source: LogSource = 'WEB',
+  ): Promise<RecordServiceSessionResult> {
+    const now = this.deps.clock.now();
+    const servicedAt = input.servicedAt ? new Date(input.servicedAt) : now;
+
+    const seenIds = new Set<string>();
+    for (const entry of input.items) {
+      if (seenIds.has(entry.maintenanceItemId)) {
+        throw new AppError(
+          ERROR_CODES.VALIDATION_ERROR,
+          400,
+          'Komponen yang sama tidak boleh duplikat dalam satu nota servis.',
+        );
+      }
+      seenIds.add(entry.maintenanceItemId);
+    }
+
+    const txResult = await this.deps.uow.runInTransaction(
+      async (repos) => {
+        const user = await repos.users.findById(userId);
+        if (!user) {
+          throw new AppError(ERROR_CODES.AUTH_UNAUTHORIZED, 401, 'Pengguna tidak ditemukan.');
+        }
+
+        const vehicle = await repos.vehicles.findByIdForUser(vehicleId, userId);
+        if (!vehicle) {
+          throw new AppError(ERROR_CODES.VEHICLE_NOT_FOUND, 404, 'Motor tidak ditemukan.');
+        }
+
+        const vehicleItems = await repos.maintenanceItems.findItemsByVehicle(vehicleId, true);
+        const itemMap = new Map(vehicleItems.map((i) => [i.id, i]));
+
+        for (const entry of input.items) {
+          const item = itemMap.get(entry.maintenanceItemId);
+          if (!item) {
+            throw new AppError(
+              ERROR_CODES.RESOURCE_NOT_FOUND,
+              404,
+              'Salah satu komponen perawatan tidak ditemukan pada motor ini.',
+            );
+          }
+        }
+
+        const resets = await repos.odometerResets.findAllByVehicle(vehicleId);
+        const effectiveOdometer = this.deps.odometerTracker.computeEffectiveOdometer(
+          input.odometer,
+          servicedAt,
+          resets,
+        );
+
+        const partsCost = input.items.reduce((sum, entry) => sum + (entry.cost ?? 0), 0);
+        const hasAnyCost =
+          input.laborCost > 0 || input.items.some((entry) => entry.cost !== null && entry.cost !== undefined);
+        const totalCost = hasAnyCost ? input.laborCost + partsCost : null;
+
+        const sessionRecord: ServiceSessionRecord = {
+          id: this.deps.idGen.generateUuidV7(),
+          vehicleId,
+          odometer: input.odometer,
+          effectiveOdometer,
+          workshopName: input.workshopName ?? null,
+          laborCost: input.laborCost,
+          totalCost,
+          notes: input.notes ?? null,
+          servicedAt,
+          createdAt: now,
+        };
+
+        const createdSession = await repos.maintenanceItems.createSession(sessionRecord);
+        const createdLogs: MaintenanceLogRecord[] = [];
+        const eventsToPublish: Array<{ maintenanceItemId: string; isOilChange: boolean }> = [];
+
+        for (const entry of input.items) {
+          const item = itemMap.get(entry.maintenanceItemId)!;
+          const createdLog = await repos.maintenanceItems.createLog({
+            id: this.deps.idGen.generateUuidV7(),
+            maintenanceItemId: item.id,
+            vehicleId,
+            serviceSessionId: createdSession.id,
+            odometer: input.odometer,
+            effectiveOdometer,
+            cost: entry.cost ?? null,
+            oilBaseType: entry.oilBaseType ?? null,
+            brandOrSpec: entry.brandOrSpec ?? null,
+            notes: entry.notes ?? input.notes ?? null,
+            source,
+            servicedAt,
+            createdAt: now,
+            updatedAt: now,
+          });
+          createdLogs.push(createdLog);
+
+          await this.reconcileItemFromLogs(repos, item, user.timezone, now, {
+            updateIntervalToPreset: entry.updateIntervalToPreset,
+          });
+
+          eventsToPublish.push({
+            maintenanceItemId: item.id,
+            isOilChange: item.category === 'OIL',
+          });
+        }
+
+        await this.recalculateOilCyclesForVehicle(repos, vehicleId, now);
+
+        const displayOdo = await this.syncVehicleOdometer(repos, vehicleId);
+        const refreshedVehicle = await repos.vehicles.findById(vehicleId);
+        const effectiveCurrentOdo =
+          displayOdo + (refreshedVehicle?.odometerOffset ?? vehicle.odometerOffset);
+
+        const refreshedItems = await repos.maintenanceItems.findItemsByVehicle(vehicleId, true);
+        const todayDate = formatIsoDateInTimezone(now, user.timezone);
+        const evaluated = this.deps.evaluator.evaluateVehicleItems({
+          items: refreshedItems,
+          effectiveCurrentOdo,
+          todayDate,
+          nowUtc: now,
+        });
+
+        const updatedItemViews = input.items.map((entry) => {
+          const match = evaluated.find((e) => e.item.id === entry.maintenanceItemId)!;
+          return toMaintenanceItemView(match.item, effectiveCurrentOdo, match.evaluation);
+        });
+
+        const sessionView: ServiceSessionView = {
+          id: createdSession.id,
+          vehicleId: createdSession.vehicleId,
+          odometer: createdSession.odometer,
+          effectiveOdometer: createdSession.effectiveOdometer,
+          workshopName: createdSession.workshopName,
+          laborCost: createdSession.laborCost,
+          totalCost: createdSession.totalCost,
+          notes: createdSession.notes,
+          servicedAt: createdSession.servicedAt.toISOString(),
+          createdAt: createdSession.createdAt.toISOString(),
+          logs: createdLogs.map((l) => ({
+            id: l.id,
+            maintenanceItemId: l.maintenanceItemId,
+            itemName: itemMap.get(l.maintenanceItemId)?.name ?? 'Komponen',
+            cost: l.cost,
+            oilBaseType: l.oilBaseType,
+            brandOrSpec: l.brandOrSpec,
+          })),
+        };
+
+        return {
+          session: sessionView,
+          logs: createdLogs.map(toMaintenanceLogView),
+          items: updatedItemViews,
+          eventsToPublish,
+        };
+      },
+      { lockVehicleId: vehicleId },
+    );
+
+    for (const evt of txResult.eventsToPublish) {
+      await this.deps.eventBus.publish({
+        type: 'ServiceLogRecorded',
+        vehicleId,
+        maintenanceItemId: evt.maintenanceItemId,
+        isOilChange: evt.isOilChange,
+      });
+    }
+
+    return {
+      session: txResult.session,
+      logs: txResult.logs,
+      items: txResult.items,
+    };
   }
 
   async updateMaintenanceItem(

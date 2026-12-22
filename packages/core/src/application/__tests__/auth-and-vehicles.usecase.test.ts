@@ -253,6 +253,9 @@ function createInMemoryUnitOfWork(): {
       async getMaxEffectiveOdometer() {
         return null;
       },
+      async findSessionsByVehicle() {
+        return [];
+      },
       async createSession(s: ServiceSessionRecord) {
         return s;
       },

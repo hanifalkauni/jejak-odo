@@ -178,6 +178,35 @@ export interface RecordMaintenanceLogResponse {
   readonly item: MaintenanceItemDto;
 }
 
+export interface ServiceSessionLogSummaryDto {
+  readonly id: string;
+  readonly maintenanceItemId: string;
+  readonly itemName: string;
+  readonly cost: number | null;
+  readonly oilBaseType: OilBaseType | null;
+  readonly brandOrSpec: string | null;
+}
+
+export interface ServiceSessionDto {
+  readonly id: string;
+  readonly vehicleId: string;
+  readonly odometer: number;
+  readonly effectiveOdometer: number;
+  readonly workshopName: string | null;
+  readonly laborCost: number;
+  readonly totalCost: number | null;
+  readonly notes: string | null;
+  readonly servicedAt: string;
+  readonly createdAt: string;
+  readonly logs: ServiceSessionLogSummaryDto[];
+}
+
+export interface RecordServiceSessionResponse {
+  readonly session: ServiceSessionDto;
+  readonly logs: MaintenanceLogDto[];
+  readonly items: MaintenanceItemDto[];
+}
+
 export interface DashboardMaintenanceSummaryItemDto {
   readonly maintenanceItemId: string;
   readonly name: string;

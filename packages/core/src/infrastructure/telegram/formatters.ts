@@ -5,6 +5,7 @@ import type { RecordFuelLogResult } from '../../application/fuel/fuel-log.usecas
 import type {
   MaintenanceItemView,
   MaintenanceLogView,
+  ServiceSessionView,
 } from '../../application/maintenance/maintenance.usecase.js';
 import type { UndoableLogSummary } from '../../application/telegram/telegram-link.usecase.js';
 import type { VehicleView } from '../../application/vehicles/vehicle.usecase.js';
@@ -21,6 +22,9 @@ export const CALLBACK_DATA = {
   fuelInteractiveFlag: (flag: 'full' | 'partial' | 'e') => `fl:step:${flag}`,
   vehicleSelect: (vehicleId: string) => `veh:sel:${vehicleId}`,
   oilBaseType: (baseType: OilBaseType) => `oil:type:${baseType}`,
+  servisToggleItem: (itemId: string) => `srv:t:${itemId}`,
+  servisNext: 'srv:next',
+  servisCancel: 'srv:cancel',
   undoConfirmFuel: (logId: string) => `undo:cf:f:${logId}`,
   undoConfirmMaint: (logId: string) => `undo:cf:m:${logId}`,
   undoCancel: 'undo:cancel',
@@ -38,6 +42,9 @@ export type ParsedCallbackAction =
   | { readonly type: 'FUEL_INTERACTIVE_FLAG'; readonly flag: 'full' | 'partial' | 'e' }
   | { readonly type: 'VEHICLE_SELECT'; readonly vehicleId: string }
   | { readonly type: 'OIL_TYPE_SELECT'; readonly oilBaseType: OilBaseType }
+  | { readonly type: 'SERVIS_TOGGLE_ITEM'; readonly itemId: string }
+  | { readonly type: 'SERVIS_NEXT' }
+  | { readonly type: 'SERVIS_CANCEL' }
   | { readonly type: 'UNDO_CONFIRM_FUEL'; readonly logId: string }
   | { readonly type: 'UNDO_CONFIRM_MAINT'; readonly logId: string }
   | { readonly type: 'UNDO_CANCEL' }
@@ -47,6 +54,8 @@ export type ParsedCallbackAction =
 export function parseCallbackData(raw: string): ParsedCallbackAction | null {
   if (raw === CALLBACK_DATA.tankConfirm) return { type: 'TANK_CONFIRM' };
   if (raw === CALLBACK_DATA.tankCancel) return { type: 'TANK_CANCEL' };
+  if (raw === CALLBACK_DATA.servisNext) return { type: 'SERVIS_NEXT' };
+  if (raw === CALLBACK_DATA.servisCancel) return { type: 'SERVIS_CANCEL' };
   if (raw === CALLBACK_DATA.undoCancel) return { type: 'UNDO_CANCEL' };
   if (raw === CALLBACK_DATA.unlinkConfirm) return { type: 'UNLINK_CONFIRM' };
   if (raw === CALLBACK_DATA.unlinkCancel) return { type: 'UNLINK_CANCEL' };
@@ -79,6 +88,9 @@ export function parseCallbackData(raw: string): ParsedCallbackAction | null {
       return { type: 'OIL_TYPE_SELECT', oilBaseType: baseType };
     }
     return null;
+  }
+  if (raw.startsWith('srv:t:')) {
+    return { type: 'SERVIS_TOGGLE_ITEM', itemId: raw.slice(6) };
   }
   if (raw.startsWith('undo:cf:f:')) {
     return { type: 'UNDO_CONFIRM_FUEL', logId: raw.slice(10) };
@@ -208,6 +220,7 @@ export function formatHelpMessage(): string {
     '',
     '<b>Perawatan &amp; Riwayat</b>',
     '• /oli — catat ganti oli mesin dengan tombol jenis oli',
+    '• /servis — catat kunjungan bengkel multi-komponen (1 nota)',
     '• /status — konsumsi BBM &amp; kesehatan komponen',
     '• /undo — batalkan catatan terakhir motor aktif',
     '• /cancel — batalkan sesi input yang berjalan',
@@ -486,4 +499,62 @@ export function formatUndoConfirmPrompt(
   keyboard.text('Batal', CALLBACK_DATA.undoCancel);
 
   return { text: lines.join('\n'), keyboard };
+}
+
+export function formatServisPickerMessage(params: {
+  vehicleName: string;
+  items: ReadonlyArray<MaintenanceItemView>;
+  selectedIds: ReadonlyArray<string>;
+}): { text: string; keyboard: InlineKeyboard } {
+  const selectedSet = new Set(params.selectedIds);
+  const text = [
+    `🛠️ <b>Catat Nota Servis — ${escapeHtmlText(params.vehicleName)}</b>`,
+    '',
+    'Pilih satu atau lebih komponen yang dikerjakan di bengkel:',
+    selectedSet.size > 0
+      ? `<i>${selectedSet.size} komponen dipilih.</i>`
+      : '<i>Belum ada komponen yang dipilih.</i>',
+  ].join('\n');
+
+  const keyboard = new InlineKeyboard();
+  const displayItems = params.items.slice(0, 16);
+  displayItems.forEach((item, idx) => {
+    const mark = selectedSet.has(item.id) ? '☑️' : '⬜';
+    const label = `${mark} ${item.name}`.slice(0, 32);
+    keyboard.text(label, CALLBACK_DATA.servisToggleItem(item.id));
+    if (idx % 2 === 1 || idx === displayItems.length - 1) {
+      keyboard.row();
+    }
+  });
+
+  keyboard.text(`Lanjut (${selectedSet.size} dipilih)`, CALLBACK_DATA.servisNext);
+  keyboard.text('Batal', CALLBACK_DATA.servisCancel);
+
+  return { text, keyboard };
+}
+
+export function formatServisSessionLoggedMessage(params: {
+  vehicleName: string;
+  session: ServiceSessionView;
+  currency: string;
+}): string {
+  const lines = [
+    `🛠️ <b>Nota Servis Tercatat — ${escapeHtmlText(params.vehicleName)}</b>`,
+    '',
+    `Odometer: <b>${formatInt(params.session.odometer)} km</b>`,
+  ];
+
+  if (params.session.workshopName) {
+    lines.push(`Bengkel: <b>${escapeHtmlText(params.session.workshopName)}</b>`);
+  }
+  if (params.session.totalCost !== null) {
+    lines.push(`Total Biaya: <b>${formatCurrency(params.session.totalCost, params.currency)}</b>`);
+  }
+
+  lines.push('', '<b>Komponen Dikerjakan:</b>');
+  for (const log of params.session.logs) {
+    lines.push(`• ${escapeHtmlText(log.itemName)}`);
+  }
+
+  return lines.join('\n');
 }

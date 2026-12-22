@@ -14,8 +14,8 @@ Dokumen ini memecah roadmap produk pada [prd.md](../prd.md) v1.3 menjadi **miles
 | **Phase 1 (MVP)** | `M1.4` | Fuel Logs, Oil Change & Dashboard MVP Route Handlers | `M1.3` | `Done` |
 | **Phase 1 (MVP)** | `M1.5` | Telegram Bot Webhook (`/api/webhooks/telegram` + `grammY` `std/http`) | `M1.4` | `Done` |
 | **Phase 1 (MVP)** | `M1.6` | Web MVP Dashboard (`apps/web` Next.js App Router) | `M1.4` | `Done` |
-| **Phase 1 (MVP)** | `M1.7` | Vercel Deployment, `setWebhook`, Hardening & AC Verification | `M1.5`, `M1.6` | `In Progress (Code Ready; Pending Live Vercel Deploy)` |
-| **Phase 2** | `M2.1` | Full Spare Parts, Custom Items, `service_sessions` & `/servis` | `M1.7` | `Not Started` |
+| **Phase 1 (MVP)** | `M1.7` | Vercel Deployment, `setWebhook`, Hardening & AC Verification | `M1.5`, `M1.6` | `Done` |
+| **Phase 2** | `M2.1` | Full Spare Parts, Custom Items, `service_sessions` & `/servis` | `M1.7` | `Done` |
 | **Phase 2** | `M2.2` | Reserve-to-Reserve (`ESTIMASI`) & Odometer Reset | `M1.7` | `Not Started` |
 | **Phase 2** | `M2.3` | HTTP Cron Endpoints (`/api/cron/*`), Snooze & Cleanup Jobs | `M2.1` | `Not Started` |
 | **Phase 2** | `M2.4` | Web Analytics (`km/L` Trend, Monthly Expenses & TCO) | `M2.1`, `M2.2` | `Not Started` |

@@ -51,6 +51,7 @@ function createFullInMemoryEnv() {
     fuelLogs: new Map<string, FuelLogRecord>(),
     items: new Map<string, MaintenanceItemRecord>(),
     maintLogs: new Map<string, MaintenanceLogRecord>(),
+    sessions: new Map<string, ServiceSessionRecord>(),
     tgSessions: new Map<number, TelegramSessionRecord>(),
   };
 
@@ -266,7 +267,13 @@ function createFullInMemoryEnv() {
         const list = [...store.maintLogs.values()].filter((l) => l.vehicleId === vehicleId);
         return list.length > 0 ? Math.max(...list.map((l) => l.effectiveOdometer)) : null;
       },
+      async findSessionsByVehicle(vehicleId) {
+        return [...store.sessions.values()]
+          .filter((s) => s.vehicleId === vehicleId)
+          .sort((a, b) => b.servicedAt.getTime() - a.servicedAt.getTime());
+      },
       async createSession(s: ServiceSessionRecord) {
+        store.sessions.set(s.id, s);
         return s;
       },
       async createLog(log) {
@@ -581,5 +588,114 @@ describe('M1.4 FuelLogUseCase, MaintenanceUseCase & DashboardUseCase', () => {
     );
     expect(editedCost.fuelLog.totalCost).toBe(60000);
     expect(editedCost.fuelLog.pricePerLiter).toBe(15000);
+  });
+
+  it('M2.1: custom item, mute, service_sessions multi-item + laborCost dashboard, dan siklus Filter Oli deterministik', async () => {
+    const env = createFullInMemoryEnv();
+    const { user } = await env.authUseCase.register({
+      name: 'Rider M21',
+      email: 'm21@jejakodo.test',
+      password: 'Password123!',
+      timezone: 'Asia/Jakarta',
+    });
+    const { vehicle } = await env.vehicleUseCase.createVehicle(user.id, {
+      name: 'Vario 160 M21',
+      brand: 'Honda',
+      model: 'Vario 160',
+      year: 2024,
+      type: 'MATIC',
+      coolingType: 'LIQUID_COOLED',
+      tankCapacity: 5.5,
+      initialOdometer: 10000,
+    });
+
+    // 1. Custom item + ubah actionType & mute
+    const customItem = await env.maintenanceUseCase.createMaintenanceItem(user.id, vehicle.id, {
+      name: 'Roller CVT',
+      category: 'PART',
+      actionType: 'REPLACE',
+      intervalKm: 12000,
+      intervalMonths: 12,
+    });
+    expect(customItem.isCustom).toBe(true);
+    expect(customItem.isActive).toBe(true);
+
+    const updatedCustom = await env.maintenanceUseCase.updateMaintenanceItem(
+      user.id,
+      vehicle.id,
+      customItem.id,
+      { actionType: 'SERVICE', isActive: false },
+    );
+    expect(updatedCustom.actionType).toBe('SERVICE');
+    expect(updatedCustom.isActive).toBe(false);
+
+    // 2. Service Session multi-item (Oli Mesin + Filter Oli + Busi + Biaya Jasa 35.000)
+    const activeItems = await env.maintenanceUseCase.listMaintenanceItems(user.id, vehicle.id, false);
+    const oilItem = activeItems.find((i) => i.category === 'OIL')!;
+    const filterOli = activeItems.find((i) => i.name === 'Filter Oli')!;
+    const busi = activeItems.find((i) => i.name === 'Busi')!;
+
+    const sessionRes = await env.maintenanceUseCase.recordServiceSession(
+      user.id,
+      vehicle.id,
+      {
+        odometer: 12000,
+        servicedAt: '2026-12-01T08:00:00.000Z',
+        workshopName: 'Bengkel Resmi',
+        laborCost: 35000,
+        notes: 'Servis berkala',
+        items: [
+          {
+            maintenanceItemId: oilItem.id,
+            cost: 85000,
+            oilBaseType: 'FULL_SYNTHETIC',
+            updateIntervalToPreset: true,
+          },
+          { maintenanceItemId: filterOli.id, cost: 25000, updateIntervalToPreset: true },
+          { maintenanceItemId: busi.id, cost: 20000, updateIntervalToPreset: true },
+        ],
+      },
+      'WEB',
+    );
+
+    expect(sessionRes.session.logs).toHaveLength(3);
+    expect(sessionRes.session.totalCost).toBe(165000); // 35k jasa + 85k + 25k + 20k
+
+    // Dashboard menghitung totalMaintenanceCost termasuk laborCost
+    const dash = await env.dashboardUseCase.getDashboard(user.id, vehicle.id);
+    expect(dash.monthlySummary.totalMaintenanceCost).toBe(165000);
+    expect(dash.monthlySummary.totalSpend).toBe(165000);
+
+    // Filter Oli yang diganti bersamaan dengan oli harus tetap 0 siklus
+    const afterSessionItems = await env.maintenanceUseCase.listMaintenanceItems(user.id, vehicle.id);
+    expect(afterSessionItems.find((i) => i.id === filterOli.id)?.oilCyclesSinceLast).toBe(0);
+
+    // Ganti Oli Mesin sendiri 2x berturut-turut -> oilCyclesSinceLast menjadi 2 (trigger DUE/WARNING)
+    const oilOnly1 = await env.maintenanceUseCase.recordMaintenanceLog(user.id, vehicle.id, {
+      maintenanceItemId: oilItem.id,
+      odometer: 15500,
+      servicedAt: '2026-12-10T08:00:00.000Z',
+      oilBaseType: 'FULL_SYNTHETIC',
+      updateIntervalToPreset: true,
+    });
+    const oilOnly2 = await env.maintenanceUseCase.recordMaintenanceLog(user.id, vehicle.id, {
+      maintenanceItemId: oilItem.id,
+      odometer: 19000,
+      servicedAt: '2026-12-15T08:00:00.000Z',
+      oilBaseType: 'FULL_SYNTHETIC',
+      updateIntervalToPreset: true,
+    });
+    expect(oilOnly1.item.oilCyclesSinceLast).toBe(0);
+    expect(oilOnly2.log.odometer).toBe(19000);
+
+    const afterTwoOils = await env.maintenanceUseCase.listMaintenanceItems(user.id, vehicle.id);
+    const updatedFilter = afterTwoOils.find((i) => i.id === filterOli.id)!;
+    expect(updatedFilter.oilCyclesSinceLast).toBe(2);
+    expect(['WARNING', 'DUE', 'OVERDUE']).toContain(updatedFilter.healthStatus);
+
+    // Hapus oilOnly2 -> oilCyclesSinceLast rollback deterministik ke 1
+    await env.maintenanceUseCase.deleteMaintenanceLog(user.id, vehicle.id, oilOnly2.log.id);
+    const afterRollback = await env.maintenanceUseCase.listMaintenanceItems(user.id, vehicle.id);
+    expect(afterRollback.find((i) => i.id === filterOli.id)?.oilCyclesSinceLast).toBe(1);
   });
 });

@@ -77,9 +77,10 @@ export class DashboardUseCase {
         throw new AppError(ERROR_CODES.VEHICLE_NOT_FOUND, 404, 'Motor tidak ditemukan.');
       }
 
-      const [fuelLogs, maintLogs, items] = await Promise.all([
+      const [fuelLogs, maintLogs, sessions, items] = await Promise.all([
         repos.fuelLogs.findAllOrderedChronologically(vehicleId),
         repos.maintenanceItems.findLogsByVehicle(vehicleId),
+        repos.maintenanceItems.findSessionsByVehicle(vehicleId),
         repos.maintenanceItems.findItemsByVehicle(vehicleId, false),
       ]);
 
@@ -129,6 +130,12 @@ export class DashboardUseCase {
         const mMonth = formatIsoDateInTimezone(m.servicedAt, user.timezone).slice(0, 7);
         if (mMonth === currentMonth) {
           totalMaintenanceCost += m.cost ?? 0;
+        }
+      }
+      for (const s of sessions) {
+        const sMonth = formatIsoDateInTimezone(s.servicedAt, user.timezone).slice(0, 7);
+        if (sMonth === currentMonth) {
+          totalMaintenanceCost += s.laborCost;
         }
       }
 

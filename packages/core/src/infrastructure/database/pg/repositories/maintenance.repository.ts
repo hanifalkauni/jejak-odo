@@ -208,6 +208,15 @@ export class PgMaintenanceRepository implements IMaintenanceRepository {
     return rows[0]?.maxOdo ?? null;
   }
 
+  async findSessionsByVehicle(vehicleId: string): Promise<ServiceSessionRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(serviceSessions)
+      .where(eq(serviceSessions.vehicleId, vehicleId))
+      .orderBy(desc(serviceSessions.servicedAt), desc(serviceSessions.createdAt));
+    return rows.map(mapServiceSessionRow);
+  }
+
   async createSession(session: ServiceSessionRecord): Promise<ServiceSessionRecord> {
     const rows = await this.db
       .insert(serviceSessions)

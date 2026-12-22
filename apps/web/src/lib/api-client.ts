@@ -1,6 +1,8 @@
 import type {
   CreateFuelLogInput,
+  CreateMaintenanceItemInput,
   CreateMaintenanceLogInput,
+  CreateServiceSessionInput,
   CreateVehicleInput,
   ErrorCode,
   FuelCalculationStatus,
@@ -23,6 +25,8 @@ import type {
   PaginationMeta,
   RecordFuelLogResponse,
   RecordMaintenanceLogResponse,
+  RecordServiceSessionResponse,
+  ServiceSessionDto,
   TelegramLinkTokenDto,
   TelegramStatusDto,
   UserProfileDto,
@@ -360,6 +364,16 @@ export const maintenanceApi = {
     return apiRequest<MaintenanceItemDto[]>(`/vehicles/${vehicleId}/maintenance-items${qs}`);
   },
 
+  createItem(
+    vehicleId: string,
+    input: CreateMaintenanceItemInput,
+  ): Promise<MaintenanceItemDto> {
+    return apiRequest<MaintenanceItemDto>(`/vehicles/${vehicleId}/maintenance-items`, {
+      method: 'POST',
+      body: input,
+    });
+  },
+
   updateItem(
     vehicleId: string,
     itemId: string,
@@ -406,6 +420,23 @@ export const maintenanceApi = {
       `/vehicles/${vehicleId}/maintenance-logs/${logId}`,
       {
         method: 'DELETE',
+      },
+    );
+  },
+
+  listSessions(vehicleId: string): Promise<ServiceSessionDto[]> {
+    return apiRequest<ServiceSessionDto[]>(`/vehicles/${vehicleId}/service-sessions`);
+  },
+
+  createSession(
+    vehicleId: string,
+    input: CreateServiceSessionInput,
+  ): Promise<RecordServiceSessionResponse> {
+    return apiRequest<RecordServiceSessionResponse>(
+      `/vehicles/${vehicleId}/service-sessions`,
+      {
+        method: 'POST',
+        body: input,
       },
     );
   },

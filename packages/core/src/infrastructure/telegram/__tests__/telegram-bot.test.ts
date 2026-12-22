@@ -291,6 +291,9 @@ function createTelegramInMemoryEnv() {
       async deleteLog(id) {
         store.maintLogs.delete(id);
       },
+      async findSessionsByVehicle() {
+        return [];
+      },
       async createSession(session: ServiceSessionRecord) {
         return session;
       },
@@ -655,6 +658,9 @@ describe('UT-10: Telegram Webhook Idempotency, Linking, Sessions & Callback Boun
       CALLBACK_DATA.fuelInteractiveFlag('partial'),
       CALLBACK_DATA.fuelInteractiveFlag('e'),
       CALLBACK_DATA.vehicleSelect(sampleUuid),
+      CALLBACK_DATA.servisToggleItem(sampleUuid),
+      CALLBACK_DATA.servisNext,
+      CALLBACK_DATA.servisCancel,
       CALLBACK_DATA.undoConfirmFuel(sampleUuid),
       CALLBACK_DATA.undoConfirmMaint(sampleUuid),
       CALLBACK_DATA.undoCancel,
@@ -780,5 +786,6 @@ describe('UT-10: Telegram Webhook Idempotency, Linking, Sessions & Callback Boun
     expect(welcomeMsg).toContain('\n\n');
     expect(welcomeMsg).toContain('• /oli —');
     expect(welcomeMsg).not.toContain('&mdash;');
+    expect(formatHelpMessage()).toContain('/servis');
   });
 });
